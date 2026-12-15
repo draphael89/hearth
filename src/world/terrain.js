@@ -22,7 +22,7 @@ uniform sampler2D uField, uMask, uLandN, uPaint, uRim; uniform float uPass, uFro
 float beds(float y, vec2 p, float px) { float w = y + 26.0 * fbm(p / 170.0, 3) + 5.0 * gnoise(p / 23.0); return gnoise(vec2(w / 15.0, 1.7)) * 0.75 + gnoise(vec2(w / 5.3, 8.1)) * 0.5 * exp(-px * 0.35) + gnoise(vec2(w / 1.9, 3.3)) * 0.35 * exp(-px * 1.4); }
 float crag0(vec2 q) { return ridged(q / vec2(15.0, 24.0), 3) * 3.4; }
 // x = colour detail, yz = slope of the rock in the plane we are looking along
-vec3 crag(vec2 q, float px) { float a = crag0(q), e = max(0.35, px * 1.3); vec2 g = vec2(crag0(q + vec2(e, 0.0)) - a, crag0(q + vec2(0.0, e)) - a) / e; return vec3(a + gnoise(q / vec2(3.4, 5.2)) * 0.80 * exp(-px * 0.8) + gnoise(q / 1.25) * 0.45 * exp(-px * 3.0) + (gnoise(q / vec2(70.0, 2.3)) * 0.45 + gnoise(q / vec2(40.0, 0.9)) * 0.16 * exp(-px * 2.0)), g); }
+vec3 crag(vec2 q, float px) { float a = crag0(q), e = max(0.35, px * 1.3); vec2 g = vec2(crag0(q + vec2(e, 0.0)) - a, crag0(q + vec2(0.0, e)) - a) / e; return vec3(a + (px < 6.0 ? gnoise(q / vec2(3.4, 5.2)) * 0.80 * exp(-px * 0.8) : 0.0) + (px < 1.8 ? gnoise(q / 1.25) * 0.45 * exp(-px * 3.0) : 0.0) + (gnoise(q / vec2(70.0, 2.3)) * 0.45 + (px < 2.6 ? gnoise(q / vec2(40.0, 0.9)) * 0.16 * exp(-px * 2.0) : 0.0)), g); }
 mat2 rot(float a) { float c = cos(a), s = sin(a); return mat2(c, -s, s, c); }
 vec3 cropColor(float h, float ci) {
   vec3 wheat = vec3(0.47, 0.34, 0.125), green = vec3(0.125, 0.19, 0.050), young = vec3(0.21, 0.28, 0.080), plough = vec3(0.19, 0.125, 0.080), rape = vec3(0.52, 0.42, 0.07), lav = vec3(0.215, 0.165, 0.185), barley = vec3(0.42, 0.36, 0.13);
@@ -38,19 +38,20 @@ void main() {
   // relief finer than the height map
   float k1 = exp(-px * 0.9), k2 = exp(-px * 5.0); vec2 e = vec2(max(0.25, px), 0.0); float steep = length(L.xy);
   float amp = mix(0.10, 1.5, smoothstep(0.35, 1.1, steep)); 
-  #define DET(q) (ridged((q) / 21.0, 3) * 2.2 * k1 * amp + fbm((q) / 3.1, 3) * 0.42 * k2 * (0.25 + amp))
-  float dt0 = DET(p); vec2 dg = vec2(DET(p + e.xy) - dt0, DET(p + e.yx) - dt0) / e.x; vec3 n = normalize(vec3(-L.x - dg.x, 1.0, -L.y - dg.y)); float slope = 1.0 - n.y;
+  bool fine = px < 1.1; /* what is smaller than a pixel is not worked out */
+  #define DET(q) (ridged((q) / 21.0, 3) * 2.2 * k1 * amp + (fine ? fbm((q) / 3.1, 3) * 0.42 * k2 * (0.25 + amp) : 0.0))
+  float dt0 = 0.0; vec2 dg = vec2(0.0); if (px < 5.5) { dt0 = DET(p); dg = vec2(DET(p + e.xy) - dt0, DET(p + e.yx) - dt0) / e.x; } vec3 n = normalize(vec3(-L.x - dg.x, 1.0, -L.y - dg.y)); float slope = 1.0 - n.y;
   // cliffs are textured from the side, so that rock is not smeared down them
   float cragK = smoothstep(0.10, 0.30, slope), cr = 1.8; if (cragK > 0.0) { vec2 sw = vec2(abs(L.x), abs(L.y)) / max(steep, 1e-3); sw = pow(sw, vec2(5.0)); sw /= sw.x + sw.y; vec3 a0 = sw.x > 0.02 ? crag(vW.zy + 70.0, px) : vec3(0), a1 = sw.y > 0.02 ? crag(vW.xy, px) : vec3(0); cr = a0.x * sw.x + a1.x * sw.y; vec3 g = vec3(a1.y * sw.y, a0.z * sw.x + a1.z * sw.y, a0.y * sw.x); g *= min(1.0, 1.6 / max(length(g), 1e-3)); n = normalize(n - (g - n * dot(g, n)) * cragK * 0.75); }
-  float n1 = fbm(p / 64.0, 4), n2 = fbm(p / 11.0 + 5.0, 3) * exp(-px * 0.5), n3 = gnoise(p * 1.7) * exp(-px * 3.0), n4 = fbm(p / 310.0 + 31.0, 3);
+  float n1 = fbm(p / 64.0, 4), n2 = fbm(p / 11.0 + 5.0, 3) * exp(-px * 0.5), n3 = px < 1.8 ? gnoise(p * 1.7) * exp(-px * 3.0) : 0.0, n4 = fbm(p / 310.0 + 31.0, 3);
   vec3 grass = PICK(C_GRASS, ci), dry = PICK(C_DRY, ci), soil = PICK(C_SOIL, ci), rock = PICK(C_ROCK, ci); grass *= vec3(1.30, 1.26, 1.15); dry *= 1.16;
   // --- wild land
-  vec3 c = mix(grass, dry, smoothstep(-0.16, 0.30, n1 + n4 * 0.7 + 0.35 * n2)); c = mix(c, soil, smoothstep(0.20, 0.46, n2 * 0.8 + n1 * 0.55 - 0.02) * 0.6); { float tuft = gnoise(p * 0.62 + 2.0 * n2); c *= 1.0 + 0.30 * n2 + 0.22 * n3 + 0.16 * tuft * exp(-px * 1.6) + 0.16 * gnoise(p * 5.3) * exp(-px * 9.0); c = mix(c, c * vec3(1.25, 1.08, 0.72), smoothstep(0.1, 0.6, tuft) * 0.35 * exp(-px * 1.2)); } c = mix(c, c * vec3(0.46, 0.56, 0.46), M.g * 0.72);
+  vec3 c = mix(grass, dry, smoothstep(-0.16, 0.30, n1 + n4 * 0.7 + 0.35 * n2)); c = mix(c, soil, smoothstep(0.20, 0.46, n2 * 0.8 + n1 * 0.55 - 0.02) * 0.6); { float tuft = gnoise(p * 0.62 + 2.0 * n2); c *= 1.0 + 0.30 * n2 + 0.22 * n3 + 0.16 * tuft * exp(-px * 1.6) + (px < 0.6 ? 0.16 * gnoise(p * 5.3) * exp(-px * 9.0) : 0.0); c = mix(c, c * vec3(1.25, 1.08, 0.72), smoothstep(0.1, 0.6, tuft) * 0.35 * exp(-px * 1.2)); } c = mix(c, c * vec3(0.46, 0.56, 0.46), M.g * 0.72);
   // the river's green: life follows water
   float near = exp(-pow(abs(d) / 92.0, 2.0)); vec3 lush = mix(vec3(0.088, 0.155, 0.030), vec3(0.16, 0.24, 0.05), sat(n2 + 0.5)) * 1.22; float sandA = PICK(L_SAND, ci);
-  vec3 dune = vec3(0.62, 0.465, 0.285) * (1.0 + 0.12 * n1); float rip = sin((p.x * 0.8 + p.y * 0.5) * 2.4 + 5.0 * gnoise(p / 9.0)) * exp(-px * 4.0); dune *= 1.0 + 0.05 * rip; /* the Sahara was grassland until about 3,500 BCE, and dried in patches */ float dried = smoothstep(-0.30, 0.30, smoothstep(0.255, 0.335, uNow) * 2.0 - 1.0 + 0.7 * n1 + 0.3 * n2); float desert = sat(sandA * 1.5 - near * 1.5 - 0.1 + 0.3 * n1) * step(0.0, u) * dried; c = mix(c, dune, smoothstep(0.3, 0.62, desert)); c = mix(c, lush, near * (0.30 + 0.62 * sandA) * step(0.0, u));
+  vec3 dune = vec3(0.62, 0.465, 0.285) * (1.0 + 0.12 * n1); float rip = px < 1.3 && sandA > 0.0 ? sin((p.x * 0.8 + p.y * 0.5) * 2.4 + 5.0 * gnoise(p / 9.0)) * exp(-px * 4.0) : 0.0; dune *= 1.0 + 0.05 * rip; /* the Sahara was grassland until about 3,500 BCE, and dried in patches */ float dried = smoothstep(-0.30, 0.30, smoothstep(0.255, 0.335, uNow) * 2.0 - 1.0 + 0.7 * n1 + 0.3 * n2); float desert = sat(sandA * 1.5 - near * 1.5 - 0.1 + 0.3 * n1) * step(0.0, u) * dried; c = mix(c, dune, smoothstep(0.3, 0.62, desert)); c = mix(c, lush, near * (0.30 + 0.62 * sandA) * step(0.0, u));
   // rock, scree, snow
-  float rk = smoothstep(0.17, 0.33, slope + 0.10 * n2 + 0.05 * n1 + 0.035 * (cr - 1.8)); float str = beds(h, p, px); vec3 rc = rock * (0.84 + 0.34 * str) * mix(vec3(1.0), vec3(1.07, 0.98, 0.90), sat(str * 1.5)) * (0.80 + 0.55 * sat(dt0 * 0.24 + 0.28)); rc *= 0.62 + 0.62 * sat(cr * 0.26); rc = mix(rc, rc * vec3(0.72, 0.82, 0.58), smoothstep(0.0, 0.35, n1) * 0.5); c = mix(c, rc, rk);
+  float rk = smoothstep(0.17, 0.33, slope + 0.10 * n2 + 0.05 * n1 + 0.035 * (cr - 1.8)); if (rk > 0.0) { float str = beds(h, p, px); vec3 rc = rock * (0.84 + 0.34 * str) * mix(vec3(1.0), vec3(1.07, 0.98, 0.90), sat(str * 1.5)) * (0.80 + 0.55 * sat(dt0 * 0.24 + 0.28)); rc *= 0.62 + 0.62 * sat(cr * 0.26); rc = mix(rc, rc * vec3(0.72, 0.82, 0.58), smoothstep(0.0, 0.35, n1) * 0.5); c = mix(c, rc, rk); }
   float ub = d > 0.0 ? u : u - 1.0 / TURNS; float cs = chapterIndex(clamp(ub, 0.0, 1.0)); float sl = mix(PICK(L_SNOW, cs), PICK(L_SNOW, ci), 0.35); if (r < 330.0) sl = mix(118.0, sl, smoothstep(230.0, 330.0, r)); float snow = smoothstep(sl - 14.0, sl + 26.0, h + 40.0 * n1 + 14.0 * n2) * smoothstep(0.52, 0.28, slope);
   // in the ice age the cold reaches every country but the warm ones: the cradle and the lands that will be desert
   float ice = iceAge(); if (ice > 0.0) { float cold = (1.0 - 0.96 * smoothstep(0.12, 0.45, sandA)) * (r < 420.0 ? smoothstep(0.115, 0.131, u) : 1.0); snow = max(snow, smoothstep(0.0, 0.30, ice * 1.5 * cold - 0.35 + 0.45 * n1 + 0.25 * n2) * smoothstep(0.50, 0.26, slope) * 0.97); }
@@ -73,9 +74,9 @@ void main() {
   Surf s = surf(c, n); s.rough = rough; s.ao = mix(0.30, 1.0, L.z); s.trans = 0.0;
   if (snow > 0.5) s.spec = 0.06;
   // the edge of time: a line of firelight crossing the land
-  float fr = (uNow - u) ; float line = exp(-pow(fr / mix(0.0011, 0.00045, uGlowAmt), 2.0)) + mix(0.16, 0.05, uGlowAmt) * exp(-max(fr, 0.0) / 0.0045) * step(0.0, fr); vec4 sq = cell(p * 2.6 + floor(uTime * 3.0) * 7.0); float sp = smoothstep(0.16, 0.02, sq.x) * step(0.62, sq.z); s.emit = vec3(1.0, 0.36, 0.07) * line * (0.22 + 1.6 * sp * exp(-px * 1.2) + 0.5 * sat(n2 + 0.3)) * uFrontAmt * mix(1.0, 0.14, uGlowAmt) * mix(1.0, 0.25, rk) * step(0.0, u) * step(uNow, 0.9995) * step(0.0005, uNow);
+  float fr = (uNow - u) ; float line = exp(-pow(fr / mix(0.0011, 0.00045, uGlowAmt), 2.0)) + mix(0.16, 0.05, uGlowAmt) * exp(-max(fr, 0.0) / 0.0045) * step(0.0, fr); float sp = 0.0; if (line > 0.002 && px < 4.0) { vec4 sq = cell(p * 2.6 + floor(uTime * 3.0) * 7.0); sp = smoothstep(0.16, 0.02, sq.x) * step(0.62, sq.z); } s.emit = vec3(1.0, 0.36, 0.07) * line * (0.22 + 1.6 * sp * exp(-px * 1.2) + 0.5 * sat(n2 + 0.3)) * uFrontAmt * mix(1.0, 0.14, uGlowAmt) * mix(1.0, 0.25, rk) * step(0.0, u) * step(uNow, 0.9995) * step(0.0005, uNow);
   // the hearth of the world
-  float lava = smoothstep(21.0, 9.0, r + 5.0 * n2); float crust = smoothstep(0.02, 0.22, abs(gnoise(p / 4.2 + 0.3 * gnoise(p / 1.7 + uTime * 0.05)))); s.emit += vec3(4.6, 0.92, 0.11) * lava * mix(1.0, 0.10, crust) * uHeart * (0.85 + 0.15 * sin(uTime * 0.7)); s.emit += vec3(1.0, 0.24, 0.04) * 0.16 * uHeart * smoothstep(34.0, 12.0, r);
+  if (r < 40.0) { float lava = smoothstep(21.0, 9.0, r + 5.0 * n2); float crust = smoothstep(0.02, 0.22, abs(gnoise(p / 4.2 + 0.3 * gnoise(p / 1.7 + uTime * 0.05)))); s.emit += vec3(4.6, 0.92, 0.11) * lava * mix(1.0, 0.10, crust) * uHeart * (0.85 + 0.15 * sin(uTime * 0.7)); s.emit += vec3(1.0, 0.24, 0.04) * 0.16 * uHeart * smoothstep(34.0, 12.0, r); }
   emitG(vW, s, h);
 }`;
 

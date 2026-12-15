@@ -47,18 +47,21 @@ export function buildRim(field) {
   const m = raw(/* glsl */`
 in vec3 position, normal; in vec2 aux; uniform mat4 uViewProj; out vec3 vW, vN; out vec2 vA; void main() { vW = position; vN = normal; vA = aux; gl_Position = uViewProj * vec4(position, 1.0); }`, NOISE + LIT + GOUT + /* glsl */`
 in vec3 vW, vN; in vec2 vA; uniform float uPass, uHeart;
-float bump(vec3 p) { float a = atan(p.z, p.x) * 1500.0; vec2 q = vec2(a, p.y); return ridged(q / vec2(46.0, 60.0), 4) * 5.0 + gnoise(vec2(a / 60.0, p.y / 2.6)) * 1.6 + gnoise(vec2(a / 90.0, p.y / 7.0 + 4.0)) * 2.6 + fbm(q / 6.0, 3) * 1.1; }
+float bump(vec3 p, float px) { float a = atan(p.z, p.x) * 1500.0; vec2 q = vec2(a, p.y); return ridged(q / vec2(46.0, 60.0), 4) * 5.0 + gnoise(vec2(a / 60.0, p.y / 2.6)) * 1.6 + gnoise(vec2(a / 90.0, p.y / 7.0 + 4.0)) * 2.6 + (px < 7.0 ? fbm(q / 6.0, 3) * 1.1 * smoothstep(7.0, 3.0, px) : 0.0); }
 void main() {
   if (uPass > 0.5) return; vec3 n = normalize(vN); float dist = length(uCamPos - vW); float e = max(0.6, dist * 0.0016);
-  float b0 = bump(vW), bx = bump(vW + vec3(e, 0, 0)), by = bump(vW + vec3(0, e, 0)), bz = bump(vW + vec3(0, 0, e)); vec3 gr = vec3(bx - b0, by - b0, bz - b0) / e; n = normalize(n - (gr - n * dot(gr, n)) * 0.55);
+  float px = dist * 0.0011, b0 = bump(vW, px); /* the rock faces outwards, so two slopes are enough: along the rim and up it */ vec2 ax = normalize(vec2(-vW.z, vW.x) + 1e-4); float bt = bump(vW + vec3(ax.x, 0, ax.y) * e, px), by = bump(vW + vec3(0, e, 0), px); vec3 gr = (vec3(ax.x, 0, ax.y) * (bt - b0) + vec3(0, by - b0, 0)) / e; n = normalize(n - (gr - n * dot(gr, n)) * 0.55);
   float a = atan(vW.z, vW.x); float warp = 18.0 * gnoise(vec2(a * 5.0, vW.y / 160.0)) + 5.0 * gnoise(vec2(a * 31.0, vW.y / 40.0)); float dep = vA.y + warp; float band = vnoise(vec2(dep / 3.1, 3.0)) * 0.6 + vnoise(vec2(dep / 11.0, 9.0)) * 0.6 - 0.6;
   // the column of time: soil, clay, chalk, red beds, coal, slate, old granite
   vec3 c = vec3(0.105, 0.064, 0.038); c = mix(c, vec3(0.30, 0.21, 0.13), smoothstep(3.0, 7.0, dep)); c = mix(c, vec3(0.56, 0.50, 0.39), smoothstep(20.0, 26.0, dep)); c = mix(c, vec3(0.40, 0.20, 0.115), smoothstep(52.0, 60.0, dep)); c = mix(c, vec3(0.52, 0.36, 0.22), smoothstep(82.0, 88.0, dep)); c = mix(c, vec3(0.045, 0.043, 0.045), smoothstep(103.0, 105.0, dep) * (1.0 - smoothstep(110.0, 112.0, dep))); c = mix(c, vec3(0.20, 0.215, 0.24), smoothstep(126.0, 150.0, dep)); c = mix(c, vec3(0.135, 0.125, 0.135), smoothstep(230.0, 330.0, dep));
   c *= 1.0 + band * 0.62; c = mix(c, c * 0.55, smoothstep(0.2, 0.75, 0.5 - b0 * 0.09)); float grass = smoothstep(5.0, 0.5, vA.y + 3.0 * gnoise(vec2(a * 90.0, 1.0))) ; c = mix(c, vec3(0.13, 0.16, 0.045), grass * 0.85); c = mix(c, vec3(0.10, 0.13, 0.04), smoothstep(0.35, 0.75, n.y) * smoothstep(200.0, 40.0, vA.y) * 0.8);
   Surf s = surf(c, n); s.rough = 0.92; s.ao = mix(0.55, 1.0, sat(0.5 + b0 * 0.08));
   // the fire underneath
-  float deep = smoothstep(360.0, 760.0, vA.y); vec2 hq = vW.xz / 88.0 + vW.y / 210.0; float cr = 1.0 - abs(gnoise(hq + 0.55 * gnoise(hq * 2.9 + 7.0))); cr = pow(sat(cr), 26.0 - 14.0 * deep); float pulse = 0.75 + 0.25 * sin(uTime * 0.9 + vW.y * 0.01);
-  s.emit = vec3(3.2, 0.72, 0.10) * cr * deep * pulse * uHeart; s.flag = 0.0; emitG(vW, s, 0.0);
+  float deep = smoothstep(360.0, 760.0, vA.y); s.emit = vec3(0); if (deep > 0.0) { vec2 hq = vW.xz / 88.0 + vW.y / 210.0; float cr = 1.0 - abs(gnoise(hq + 0.55 * gnoise(hq * 2.9 + 7.0))); cr = pow(sat(cr), 26.0 - 14.0 * deep); float pulse = 0.75 + 0.25 * sin(uTime * 0.9 + vW.y * 0.01);
+  s.emit = vec3(3.2, 0.72, 0.10) * cr * deep * pulse * uHeart; } s.flag = 0.0; emitG(vW, s, 0.0);
 }`, { ...litUniforms(), uPass: G.uPass, uHeart: G.uHeart }, { side: THREE.DoubleSide });
-  const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; mesh.name = 'rim'; return mesh;
+  // in thirty pieces round the edge, so that only the side that can be seen is drawn
+  const rim = new THREE.Group(); rim.name = 'rim'; const PIECES = 30, STEP = NA / PIECES, per = STEP * NR * 6, all = g.index; const box = new THREE.Vector3();
+  for (let p = 0; p < PIECES; p++) { const q = new THREE.BufferGeometry(); for (const k of ['position', 'normal', 'aux']) q.setAttribute(k, g.attributes[k]); q.setIndex(all); q.setDrawRange(p * per, per); const b = new THREE.Box3(); for (let j = p * STEP; j <= (p + 1) * STEP; j++) for (let i = 0; i <= NR; i++) b.expandByPoint(box.fromArray(pos, (j * (NR + 1) + i) * 3)); q.boundingBox = b; q.boundingSphere = b.getBoundingSphere(new THREE.Sphere()); const mesh = new THREE.Mesh(q, m); mesh.name = 'rim'; mesh.matrixAutoUpdate = false; rim.add(mesh); }
+  return rim;
 }
