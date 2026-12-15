@@ -64,7 +64,7 @@ function ironbridge(k, site) {
   const rise = (x, z) => { const a = Math.abs(x), g = G(x, z), bump = (vnoise(x / 11 + 60, z / 11 + 20, 6) - 0.5); const crest = lerp(TOP, g - 0.5, smooth(43, 97, a + bump * 14)) + bump * 1.4 * smooth(8, 16, Math.abs(z)); const along = 1 - smooth(10, 41, Math.abs(z) + bump * 13); const front = smooth(29, 41, a + Math.max(0, 5 - Math.abs(z)) * 1.4); const dry = smooth(1.1, 2.2, g) * (site.water(x, z) === null ? 1 : 0.2); return lerp(g - 0.8, Math.max(g, crest), clamp(along * front * dry)); };
   const land = (x, z) => Math.max(G(x, z), rise(x, z));
   k.rise().order(0.02); k.mat('turf', 0x52622f, { age: 0.5 });
-  for (const s of [-1, 1]) drape(k, s * 29, s * 101, -50, 50, 24, 34, rise); k.order(null).rise(false);
+  for (const s of [-1, 1]) drape(k, s > 0 ? 29 : -101, s > 0 ? 101 : -29, -50, 50, 24, 34, rise); k.order(null).rise(false);
   // abutments of sandstone, laid in courses
   for (const s of [-1, 1]) {
     const C = 10, h = (TOP + 5) / C; for (let i = 0; i < C; i++) { const b = (C - i) * 0.10; k.mat('ashlar', [0xb39b78, 0xa8906e, 0xb8a283][i % 3], { age: 0.55 }); k.box(15 + b, h, 10.4 + b * 2, { x: s * (XF + 7.5 - b / 2 + (s > 0 ? 0 : 0)), y: -5 + i * h }); }
