@@ -3,6 +3,8 @@ export const VIEWS = {
   hero: { pos: [1700, 1500, 3150], look: [60, -160, 120], fov: 44, now: 1, el: 11, az: 0.0 },
   heroB: { pos: [2350, 900, 2650], look: [0, -120, 60], fov: 46, now: 1, el: 9, az: 2.9 },
   heroC: { pos: [-1500, 1250, 3300], look: [0, -150, 120], fov: 44, now: 1, el: 13, az: 5.6 },
+  falls: { pos: [2500, 60, 1500], look: [1500, -60, 900], fov: 46, now: 1, el: 14, az: 0.9 },
+  edge: { pos: [-2300, 240, 1500], look: [-1200, -40, 800], fov: 48, now: 1, el: 12, az: 2.6 },
   top: { pos: [1, 5200, 1], look: [0, 0, 0], fov: 46, now: 1, el: 40, az: 3.9 },
   side: { pos: [-3600, 260, 1900], look: [0, -180, 0], fov: 44, now: 1, el: 7, az: 1.2 },
   night: { pos: [1700, 1500, 3150], look: [60, -160, 120], fov: 44, now: 1, el: -16, az: 3.9 },

@@ -10,6 +10,7 @@ import { place, riverLevel } from './world/time.js';
 import { PADS, SITE, SITES } from './world/sites.js';
 import { Wonders } from './world/build.js';
 import { Life } from './life/index.js';
+import { buildEdge } from './world/edge.js';
 import { Towns } from './world/towns.js';
 import { Lights } from './world/lights.js';
 import { Lives } from './world/lives.js';
@@ -25,7 +26,7 @@ export async function boot() {
   const pipe = new Pipeline(renderer, params.get('q') || 'high');
   const field = new Field(renderer, PADS); G.uField.value = field.tex; G.uMask.value = field.mask; G.uLandN.value = field.normal;
   const blank = new THREE.DataTexture(new Uint8Array(4), 1, 1); blank.needsUpdate = true; G.uPaint.value = blank; G.uGlow.value = blank;
-  const terrain = new Terrain(); pipe.world.add(terrain.group); pipe.world.add(buildRim(field)); pipe.world.add(buildWater(field)); const fall = buildRimfall(field); pipe.fx.add(fall); const only = params.get('only')?.split(','); const wonders = new Wonders(field, only); pipe.world.add(wonders.group);
+  const terrain = new Terrain(); pipe.world.add(terrain.group); pipe.world.add(buildRim(field)); pipe.world.add(buildWater(field)); const fall = buildRimfall(field); pipe.fx.add(fall); const edge = buildEdge(field); pipe.world.add(edge.solid); pipe.fx.add(edge.fx); const only = params.get('only')?.split(','); const wonders = new Wonders(field, only); pipe.world.add(wonders.group);
   const towns = params.get('towns') === '0' ? null : new Towns(field, HOUSES.length ? HOUSES : PLAIN); if (towns) { pipe.world.add(towns.group); G.uPaint.value = towns.paint; }
   const lights = new Lights(renderer, [...wonders.lamps, ...(towns?.lamps || []), ...wonders.fires.map((f) => ({ ...f, power: 2.2 * Math.sqrt(f.size), color: 'fire' }))]); pipe.fx.add(lights.points);
   const lives = params.get('lives') === '0' ? null : new Lives(field, params.get('q') === 'low' ? 0.35 : 1); if (lives) pipe.fx.add(lives.points);
@@ -34,7 +35,7 @@ export async function boot() {
   const eye = new THREE.Vector3(); pipe.onPass = (kind, cam, i, rad) => { G.uPass.value = kind === 'shadow' ? 1 : 0; terrain.select(cam, pipe.cam.position, kind); wonders.select(cam, pipe.cam.position, kind, G.uNow.value, rad); life.select(cam, pipe.cam.position, kind, G.uNow.value, rad); towns?.select(cam, pipe.cam.position, kind, G.uNow.value, rad); };
   const path = new Path(field);
   const app = { path, LENGTH, drawWords, drawPlace, placeF: place, pipe, field, wonders, lives, towns, lights, life, SITES, renderer, G, view: { pos: new THREE.Vector3(1500, 1350, 3300), look: new THREE.Vector3(0, -60, 200), fov: 42 }, light: { hour: 17 } };
-  app.size = (w, h) => { renderer.setPixelRatio(1); renderer.setSize(w, h, false); pipe.resize(w, h); fall.material.uniforms.uDepthT.value = lights.points.material.uniforms.uDepthT.value = pipe.main.depthTexture; if (lives) lives.u.uDepthT.value = pipe.main.depthTexture; };
+  app.size = (w, h) => { renderer.setPixelRatio(1); renderer.setSize(w, h, false); pipe.resize(w, h); fall.material.uniforms.uDepthT.value = lights.points.material.uniforms.uDepthT.value = pipe.main.depthTexture; edge.un.uDepthT.value = pipe.main.depthTexture; if (lives) lives.u.uDepthT.value = pipe.main.depthTexture; };
   app.prepare = () => { life.update(G.uTime.value, G.uNow.value); lights.update(G.uNow.value); lives?.update(); const v = app.view; const g = field.height(v.pos.x, v.pos.z), hd = Math.hypot(v.pos.x, v.pos.z); const above = hd < 2050 ? Math.max(1, v.pos.y - g) : Math.max(5, Math.hypot(Math.max(0, hd - 2000), v.pos.y)); pipe.nearest = above * 0.6; pipe.setView(v, Math.min(40, Math.max(0.25, above * 0.03))); const L = app.light; if (L.el !== undefined) setLight(L.el, L.az ?? 2.4, L); else { const s = sunAt(L.hour); setLight(s.el, s.az, L); } };
   const spot = (a) => { const [x, z] = place(a.u, a.d || 0); const g = Math.max(field.height(x, z), field.water(x, z) ?? -99); return new THREE.Vector3(x, a.y ?? g + (a.h || 0), z); };
   // orbit a wonder: yaw 0 looks at its front, pitch in degrees, zoom 1 fits it

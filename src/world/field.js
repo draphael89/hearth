@@ -99,6 +99,8 @@ void main() {
   float mountain = 236.0 * cone * (0.93 + 0.14 * rim0 * smoothstep(10.0, 90.0, r));
   mountain = min(mountain, 168.0 + 9.0 * gnoise(md * 2.4) + 4.0 * gnoise(md * 7.0)) - 34.0 * smoothstep(30.0, 9.0, r + 5.0 * gnoise(md * 3.0));
   if (u < 0.0 || (u < T1 && d0 < 0.0)) ridgeH = mix(ridgeH, 0.0, smoothstep(330.0, 240.0, r));
+  // the range comes down to the ground where the spiral runs out
+  if (ub < 1.0 - T1) ridgeH *= smoothstep(-0.002, 0.034, 1.0 - T1 - ub);
   h += ridgeH + mountain;
 
   // --- the outer ocean: a crescent, widest where the ages of sail begin
@@ -115,8 +117,11 @@ void main() {
     h = mix(h, min(h, shore + max(-seaD - 60.0, 0.0) * 0.25), nearSea);
     h = mix(h, -15.0 - 8.0 * roll, smoothstep(-3.0, 70.0, seaD));
     // islands
-    float isl = smoothstep(0.34, 0.62, gnoise(p / 125.0 + 17.0)) * smoothstep(50.0, 130.0, seaD) * smoothstep(0.0, 120.0, rimAt(atan(p.y, p.x)) - r);
-    h = mix(h, 9.0 + 34.0 * rd, isl);
+    // some low and sandy, some green, a few with a peak of rock
+    vec2 ip = p + 26.0 * vec2(gnoise(p / 47.0), gnoise(p / 47.0 + 50.0)) + 7.0 * vec2(gnoise(p / 15.0), gnoise(p / 15.0 + 50.0));
+    float iv = (gnoise(ip / 118.0 + 17.0) - 0.26) / 0.46 - 0.9 * (1.0 - smoothstep(45.0, 120.0, seaD)) - 0.9 * (1.0 - smoothstep(10.0, 130.0, rimAt(atan(p.y, p.x)) - r)); iv = min(iv, 1.0);
+    float tall = sat(gnoise(p / 260.0 + 90.0) * 1.3 + 0.55);
+    if (iv > -0.35) { float body = iv < 0.0 ? iv * 46.0 : 2.6 * smoothstep(0.0, 0.10, iv) + smoothstep(0.08, 1.0, iv) * mix(9.0, 74.0, tall * tall) * (0.38 + 1.05 * ridged(ip / 96.0 + 3.0, 6)); h = max(h, body); }
   }
 
   // --- pads: every real place gets level ground (or its own hill)
