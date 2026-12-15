@@ -1,6 +1,6 @@
 // One take. The camera follows the river of time from the first fire to the last, and history is always being
 // made just ahead of it. Written as a short table of keys, turned into one smooth curve.
-import { SITE } from '../world/sites.js';
+import { SITE, SITES } from '../world/sites.js';
 import { place } from '../world/time.js';
 import { clamp, lerp, smooth } from '../core/math.js';
 
@@ -31,6 +31,10 @@ const LOOK = [
   [249, 'trenches', 2], [253, 'poppies', 0], [257, 'poppies', 2], [261, 'dome', 16], [266, 'goldengate', 60],
   [270, 'goldengate', 84], [275, 'saturn', 60], [281, 'downtown', 80], [286, 'downtown', 60], [290, 'xyz', -300, 0, 900], [295, 'xyz', 0, -60, 120], [300, 'xyz', 120, 20, 0], [306, 'xyz', 260, 420, -60], [312, 'xyz', 100, 640, 60], [318, 'xyz', -600, 260, 640], [324, 'lastfire', 7], [330, 'lastfire', 3.4],
 ];
+// From the first stone circles to the last tower the camera is directed, not keyed: it looks at what is being made
+// just ahead, favours the great ones, and turns away before it would be looking down on a roof.
+const DIRECTED = [79, 285], STAR = { gobekli: 2, jericho: 1.4, catalhoyuk: 2, stonehenge: 2.6, newgrange: 0.7, ur: 1.6, giza: 5, karnak: 1.8, abusimbel: 1.6, babylon: 2.2, persepolis: 1.2, acropolis: 4, terracotta: 1.8, alexandria: 1.5, colosseum: 4, petra: 1.6, teotihuacan: 2.4, hagiasophia: 4, domeofrock: 2.4, borobudur: 2, tikal: 1.6, angkor: 4, chartres: 2.6, carcassonne: 2, machupicchu: 3, forbiddencity: 3, tenochtitlan: 1.8, florence: 2, stbasil: 2.6, himeji: 3.4, taj: 4, goree: 3.5, windmills: 1.4, ironbridge: 1.2, mills: 1.6, westminster: 4, neuschwanstein: 1.6, brooklynbridge: 1.6, liberty: 2, eiffel: 5, sagrada: 1.6, flyer: 1.5, trenches: 3, poppies: 3, stelae: 1.5, dome: 3, goldengate: 2, saturn: 4, berlin: 1.4, opera: 2, downtown: 3, megacity: 2, piledwellings: 0.4, terraces: 0.2, horyuji: 1.4, samarra: 1.2 };
+const TALL = { giza: 70, acropolis: 28, hagiasophia: 34, westminster: 52, eiffel: 120, saturn: 66, downtown: 110, megacity: 90, chartres: 48, himeji: 32, liberty: 50, taj: 42, stbasil: 34, goldengate: 70, brooklynbridge: 36, colosseum: 24, angkor: 34, ur: 20, samarra: 30, sagrada: 60, neuschwanstein: 70, machupicchu: 30, alexandria: 46, trenches: 2, poppies: 0, stelae: 2, goree: 6 };
 const FOV = [[0, 46], [14, 50], [29, 40], [36, 34], [42, 34], [50, 46], [64, 48], [80, 48], [118, 50], [160, 50], [192, 50], [222, 46], [244, 48], [256, 40], [266, 50], [281, 54], [294, 52], [300, 56], [312, 66], [320, 54], [330, 40]];
 // how far history has run, and the height of the sun, its bearing from where we are looking, and the air
 const NOW = [[0, 0], [22, 0.0115], [30, 0.0175], [44, 0.020], [50, 0.060], [60, 0.110], [64, 0.1345], [70, 0.160], [75, 0.1830], [85, 0.2285], [90, 0.2485], [95, 0.2690], [99, 0.300], [104, 0.323], [108, 0.342], [113, 0.370], [119, 0.398], [127, 0.430], [131, 0.452], [136, 0.4745], [141, 0.492], [146, 0.514], [151, 0.550], [156, 0.573], [160, 0.590], [165, 0.6085], [170, 0.630], [175, 0.650], [181, 0.678], [187, 0.696], [192, 0.718], [197, 0.738], [202, 0.758], [207, 0.784], [212, 0.806], [221, 0.823], [225, 0.837], [229, 0.8485], [233, 0.861], [237, 0.872], [240, 0.8815], [244, 0.888], [249, 0.895], [253, 0.902], [261, 0.9155], [266, 0.9235], [270, 0.932], [275, 0.944], [281, 0.957], [286, 0.968], [294, 0.976], [312, 0.984], [322, 0.994], [328, 1]];
@@ -41,6 +45,8 @@ const LIVES = [[0, 0], [287, 0], [295, 1], [322, 1], [329, 0.35], [330, 0.3]], R
 // cubic Hermite through uneven keys, with slopes that never overshoot
 function curve(keys, n) { const T = keys.map((k) => k[0]), out = []; for (let c = 0; c < n; c++) { const V = keys.map((k) => k[c + 1]), m = V.map((v, i) => { if (!i || i === V.length - 1) return 0; const a = (v - V[i - 1]) / (T[i] - T[i - 1]), b = (V[i + 1] - v) / (T[i + 1] - T[i]); return a * b <= 0 ? 0 : (3 * (T[i + 1] - T[i - 1])) / ((2 * T[i + 1] - T[i] - T[i - 1]) / a + (T[i + 1] + T[i] - 2 * T[i - 1]) / b); }); out.push({ V, m }); } return (t) => { let i = 0; while (i < T.length - 2 && t > T[i + 1]) i++; const h = T[i + 1] - T[i], x = clamp((t - T[i]) / h), x2 = x * x, x3 = x2 * x; return out.map(({ V, m }) => (2 * x3 - 3 * x2 + 1) * V[i] + (x3 - 2 * x2 + x) * h * m[i] + (3 * x2 - 2 * x3) * V[i + 1] + (x3 - x2) * h * m[i + 1]); }; }
 const DT = 0.1;
+// Share of the land in view that a hill keeps from the sun, 0..1.
+export function shade(field, eye, look, el, az) { if (el < -1 || el > 60) return 0; const e = Math.max(el, 1.2) * Math.PI / 180, sx = Math.cos(az), sz = Math.sin(az), tan = Math.tan(e); const fx = look[0] - eye[0], fz = look[2] - eye[2], h = Math.atan2(fz, fx); let n = 0, s = 0; for (const a of [-0.45, -0.2, 0, 0.2, 0.45]) for (const d of [60, 130, 230, 360]) { const x = eye[0] + Math.cos(h + a) * d, z = eye[2] + Math.sin(h + a) * d; if (Math.hypot(x, z) > 1980) continue; const y = Math.max(0, field.height(x, z)) + 2; n++; for (let k = 18; k < 700; k *= 1.22) { if (field.height(x + sx * k, z + sz * k) > y + tan * k) { s++; break; } } } return n ? (s / n) * smooth(-1, 3, el) : 0; }
 export class Path {
   constructor(field) {
     const ground = (x, z) => Math.max(field.height(x, z), field.water(x, z) ?? -99); this.ground = ground; const N = Math.round(LENGTH / DT) + 1;
@@ -51,13 +57,20 @@ export class Path {
     this.eye = gauss(gauss(track(EYE), 0.8), 0.6); this.look = gauss(gauss(track(LOOK), 1.1), 0.8);
     // never closer to the ground than this
     for (let pass = 0; pass < 2; pass++) { const lift = this.eye.map((p, i) => { const t = i * DT; const min = t > 28 && t < 46 ? 1.5 : t > 318 ? 1.7 : t < 13 ? -999 : 8; return Math.max(0, ground(p[0], p[2]) + min - p[1]); }); const R = 12; this.eye = this.eye.map((p, i) => { let m = 0; for (let j = -R; j <= R; j++) m = Math.max(m, lift[clamp(i + j, 0, N - 1)] * smooth(R + 1, 0, Math.abs(j))); return [p[0], p[1] + m, p[2]]; }); this.eye = gauss(this.eye, 0.35); }
+    { const nowAt = curve(NOW, 1), raw = this.look.map((p) => p.slice()); for (let i = Math.round(DIRECTED[0] / DT); i <= DIRECTED[1] / DT; i++) {
+      const t = i * DT, e = this.eye[i], u = nowAt(t)[0], a = this.eye[Math.min(N - 1, i + 8)], b = this.eye[Math.max(0, i - 8)]; let hx = a[0] - b[0], hz = a[2] - b[2]; const hl = Math.hypot(hx, hz) || 1; hx /= hl; hz /= hl;
+      let uc = u; { let best = 1e9; for (let q = u - 0.03; q <= u + 0.03; q += 0.002) { const [x, z] = place(q, 0), d = Math.hypot(x - e[0], z - e[2]); if (d < best) { best = d; uc = q; } } } const [fx, fz] = place(uc + 0.024, 0); const D = [0, 0, 0]; const add = (x, y, z, w) => { const dx = x - e[0], dy = y - e[1], dz = z - e[2], l = Math.hypot(dx, dy, dz); D[0] += dx / l * w; D[1] += dy / l * w; D[2] += dz / l * w; }; add(fx, ground(fx, fz) + 16, fz, 0.8);
+      for (const s of SITES) { if (!s.r && !s.bridge) continue; const dx = s.x - e[0], dz = s.z - e[2], d = Math.hypot(dx, dz), ah = (dx * hx + dz * hz) / d, r = Math.max(s.r || 0, 26); const w = (STAR[s.id] ?? 0.9) * smooth(360, 235, d) * smooth(r * 0.7 + 34, r * 0.7 + 92, d) * smooth(0.10, 0.55, ah) * smooth(s.u - 0.010, s.u + 0.002, u); if (w > 0.001) add(s.x, s.h + (TALL[s.id] ?? 16) * 0.5, s.z, w * w); }
+      const l = Math.hypot(...D), k = smooth(DIRECTED[0], DIRECTED[0] + 2.5, t) * smooth(DIRECTED[1], DIRECTED[1] - 3, t); for (let c = 0; c < 3; c++) raw[i][c] = lerp(this.look[i][c], e[c] + D[c] / l * 180, k); } this.look = gauss(gauss(raw, 1.0), 0.7); }
     this.fov = curve(FOV, 1); this.now = curve(NOW, 1); this.sun = curve(SUN, 2); this.air = curve(AIR, 2); this.lives = curve(LIVES, 1); this.rise = curve(RISE, 1);
     // the sun keeps its place in the frame, so follow the slow part of our heading
     const head = []; let last = null; for (let i = 0; i < N; i++) { let a = Math.atan2(this.look[i][2] - this.eye[i][2], this.look[i][0] - this.eye[i][0]); if (last !== null) { while (a - last > Math.PI) a -= 2 * Math.PI; while (a - last < -Math.PI) a += 2 * Math.PI; } last = a; head.push([a, 0, 0]); } this.head = gauss(head, 4.5);
+    // the eye opens when we fly into the shadow of a hill, and closes again in the sun
+    const sh = this.eye.map((p, i) => { if (i % 5) return null; const t = i * DT, [el, rel] = this.sun(t), az = this.head[i][0] + rel * Math.PI / 180; return [shade(field, p, this.look[i], el, az), 0, 0]; }); for (let i = 0; i < N; i++) sh[i] ||= sh[i - (i % 5)]; this.dim = gauss(sh, 1.6);
   }
   at(t) {
     t = clamp(t, 0, LENGTH); const f = t / DT, i = Math.min(this.eye.length - 2, Math.floor(f)), k = f - i; const mix = (arr) => [0, 1, 2].map((c) => { const p0 = arr[Math.max(0, i - 1)][c], p1 = arr[i][c], p2 = arr[i + 1][c], p3 = arr[Math.min(arr.length - 1, i + 2)][c]; return p1 + 0.5 * k * (p2 - p0 + k * (2 * p0 - 5 * p1 + 4 * p2 - p3 + k * (3 * (p1 - p2) + p3 - p0))); });
     const [el, rel] = this.sun(t), [haze, ev] = this.air(t); const az = mix(this.head)[0] + (rel * Math.PI) / 180;
-    return { t, pos: mix(this.eye), look: mix(this.look), fov: this.fov(t)[0], now: this.now(t)[0], el, az, light: { haze, ev }, lives: this.lives(t)[0], rise: this.rise(t)[0], time: t };
+    return { t, pos: mix(this.eye), look: mix(this.look), fov: this.fov(t)[0], now: this.now(t)[0], el, az, light: { haze, ev: ev * (1 + 0.75 * this.dim[Math.round(f)][0]) }, lives: this.lives(t)[0], rise: this.rise(t)[0], time: t };
   }
 }
