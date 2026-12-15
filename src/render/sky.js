@@ -153,7 +153,7 @@ vec3 moonDisc(vec3 d) {
   float c = dot(d, uMoonDir); float ang = acos(clamp(c, -1.0, 1.0)); float R = 0.0135; vec3 glow = vec3(0.55, 0.68, 1.0) * (0.012 * exp(-ang * 14.0) + 0.05 * exp(-ang * 70.0));
   if (ang > R * 1.1) return glow;
   vec3 up = normalize(cross(uMoonDir, vec3(0.1, 1, 0.2))), ri = cross(up, uMoonDir); vec2 q = vec2(dot(d, ri), dot(d, up)) / R; float z = sqrt(max(0.0, 1.0 - dot(q, q)));
-  vec3 n = vec3(q, z); float lit = sat(dot(n, normalize(vec3(0.55, 0.25, 0.8))) * 1.4 + 0.1); float mare = 0.74 + 0.3 * smoothstep(-0.2, 0.35, fbm(q * 1.7 + 3.0, 5)) - 0.12 * smoothstep(0.1, 0.5, gnoise(q * 6.0));
+  vec3 n = vec3(q, z); float lit = sat(dot(n, normalize(vec3(0.55, 0.25, 0.8))) * 1.4 + 0.1); float mare = 0.80 + 0.20 * smoothstep(-0.25, 0.35, fbm(q * 1.1 + 3.0, 3));
   return glow + vec3(1.0, 0.97, 0.9) * 1.5 * lit * mare * smoothstep(1.06, 0.98, length(q));
 }
 vec3 heavens(vec3 d, float y) {

@@ -5,6 +5,7 @@ import { Sound } from '../audio/sound.js';
 import { SITES } from '../world/sites.js';
 import { CHAPTERS, chapterAt, uAtYear, yearAt, yearLabel } from '../world/time.js';
 import { bornBefore } from '../world/births.js';
+import { shade } from '../film/path.js';
 import { PER } from '../world/lives.js';
 import { sunAt } from '../render/light.js';
 import { clamp, lerp, smooth } from '../core/math.js';
@@ -26,7 +27,7 @@ export async function start(app) {
   <div class="bar" hidden><button class="pp">Pause</button><input type="range" min="0" max="${LENGTH}" step="0.1" aria-label="Film position"><button class="snd2" aria-pressed="true">Sound</button><button class="out">Explore from here</button></div>
   <div class="title"><h1>HEARTH</h1><p>All of human history, on one disc above the clouds.</p><div class="go"><button class="big main watch">Watch the film<small>5½ minutes, with sound</small></button><button class="big explore">Explore<small>fly anywhere, any year</small></button></div></div><div class="veil on"></div></div>`);
   document.body.append(ui); const $ = (s) => ui.querySelector(s); const canvas = document.getElementById('c'), words = $('#words'), ctx = words.getContext('2d'); const sound = new Sound(); const rig = new Rig(app, canvas);
-  let held = 0, mode = 'title', t = 0, paused = false, now = 1, wantNow = 1, hour = 16.4, wantHour = 16.4, lives = 0, wantLives = 0, rising = false, picked = null, quiet = 0, you = null, hoursHeld = null;
+  let dim = 0, dimTo = 0, shadeTick = 0, held = 0, mode = 'title', t = 0, paused = false, now = 1, wantNow = 1, hour = 16.4, wantHour = 16.4, lives = 0, wantLives = 0, rising = false, picked = null, quiet = 0, you = null, hoursHeld = null;
   for (const it of app.wonders.items) { const s = it.site; TALL[s.id] = Math.max(TALL[s.id] || 0, it.c.y + (it.top ?? it.r * 0.55) - s.h); }
 
   // ---- size and quality: keep the picture smooth, then make it as sharp as that allows
@@ -76,7 +77,7 @@ export async function start(app) {
     }
     if (mode !== 'film') {
       G.uTime.value += dt; if (rising) { wantNow = now = Math.min(1, now + dt / 75); if (now >= 1) setNow(1); } else { const g = wantNow - now; now += Math.sign(g) * Math.min(Math.abs(g), dt * Math.max(0.03, Math.abs(g) * 2.2)); } hour += (wantHour - hour) * (1 - Math.exp(-dt * 1.6)); lives += (wantLives - lives) * (1 - Math.exp(-dt * 1.8));
-      if (mode === 'title') rig.at.yaw = rig.to.yaw = rig.to.yaw + dt * (matchMedia('(prefers-reduced-motion:reduce)').matches ? 0 : 0.010); const v = rig.step(dt); if (mode === 'title') v.look[1] -= 560; const s = sunAt(hour); app.setView({ ...v, now, el: s.el, az: s.az, lives, rise: 0, light: {} }); app.live(); names(v);
+      if (mode === 'title') rig.at.yaw = rig.to.yaw = rig.to.yaw + dt * (matchMedia('(prefers-reduced-motion:reduce)').matches ? 0 : 0.010); const v = rig.step(dt); if (mode === 'title') v.look[1] -= 560; const s = sunAt(hour); if (!(shadeTick++ % 12)) dimTo = shade(app.field, v.pos, v.look, s.el, s.az); dim += (dimTo - dim) * (1 - Math.exp(-dt * 1.3)); app.setView({ ...v, now, el: s.el, az: s.az, lives, rise: 0, light: { ev: 1 + 0.75 * dim * smooth(2600, 900, rig.at.dist) } }); app.live(); names(v);
       if (mode === 'explore') { if (held > 0) held--; else dial.value = fromU(now); dial.style.setProperty('--p', `${(dial.value / N) * 100}%`); hr.value = hour; hr.style.setProperty('--p', `${(hour / 24) * 100}%`); const c = chapterAt(now); $('.year').textContent = now >= 0.969 ? (now > 0.985 ? 'Not yet written' : 'Now') : yearLabel(Math.round(yearAt(now))); $('.age').textContent = c.name; [...ages.children].forEach((b, i) => b.classList.toggle('on', CHAPTERS[i] === c)); if (you) { const p = app.project(you.x, you.y, you.z); show('.you', !!p); if (p) $('.you').style.transform = `translate(${p.x}px,${p.y}px)`; } }
     }
     requestAnimationFrame(frame);
