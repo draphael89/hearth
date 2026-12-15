@@ -22,7 +22,7 @@ float h3(vec3 p) { return float(pcg(uvec3(ivec3(p) + 4096)).x) / 4294967295.0; }
 float vn(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(mix(h3(i), h3(i + vec3(1, 0, 0)), f.x), mix(h3(i + vec3(0, 1, 0)), h3(i + vec3(1, 1, 0)), f.x), f.y), mix(mix(h3(i + vec3(0, 0, 1)), h3(i + vec3(1, 0, 1)), f.x), mix(h3(i + vec3(0, 1, 1)), h3(i + vec3(1, 1, 1)), f.x), f.y), f.z); }
 vec3 rnd(uint k) { return vec3(pcg(uvec3(uint(gl_VertexID), k, 117u))) / 4294967295.0; }
 void main() {
-  gl_Position = vec4(3.0); gl_PointSize = 1.0; vC = vec3(0); vP = 1.0; float lit = smoothstep(0.0, 0.004, uNow - aux.x) * uLives; if (lit <= 0.002) return;
+  gl_Position = vec4(0.0, 0.0, -3.0, 1.0); gl_PointSize = 1.0; vC = vec3(0); vP = 1.0; /* outside on purpose: vec4(3.0) would be the corner of the screen */ float lit = smoothstep(0.0, 0.004, uNow - aux.x) * uLives; if (lit <= 0.002) return;
   vec3 a = rnd(1u), b = rnd(2u), e = rnd(3u), f = rnd(4u);
   // first born, first to leave
   float go = clamp(uRise * 1.85 - aux.x * 0.55 - a.x * 0.30, 0.0, 1.0), lift = smoothstep(0.0, 1.0, go);
@@ -39,7 +39,7 @@ void main() {
   // one in two hundred becomes the soft glow between the others
   if (f.z < 0.009) { size = mix(size, 58.0 * k, fly); bright = mix(bright, 0.0027 * cloudy * (1.0 - 0.96 * dust), fly); } col = mix(col, col * vec3(1.0, 0.72, 0.50), dust * far_);
   if (gl_VertexID == uYou) { size = max(size * 1.8, 7.0 * k); bright = max(bright * 3.0, 0.9) * (0.8 + 0.2 * sin(uTime * 2.2)); }
-  vC = col * bright * tw * lit * above; vP = size; gl_PointSize = max(size * 1.7, 1.5); gl_Position = c; }`, NOISE + /* glsl */`in vec3 vC; flat in float vP; out vec4 o; uniform sampler2D uDepthT; void main() { if (texelFetch(uDepthT, ivec2(gl_FragCoord.xy), 0).r < gl_FragCoord.z - 2e-5) discard; vec2 q = gl_PointCoord * 2.0 - 1.0; float r = dot(q, q); if (r > 1.0) discard; o = vec4(vC * exp(-r * 3.2), 0.0); }`, { ...share('uViewProj', 'uCamPos', 'uRes', 'uNow', 'uTime'), ...this.u }, { transparent: true, depthTest: false, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendEquation: THREE.AddEquation });
+  vC = col * bright * tw * lit * above; if (max(vC.r, vC.b) < 1e-6) return; vP = size; gl_PointSize = max(size * 1.7, 1.5); gl_Position = c; }`, NOISE + /* glsl */`in vec3 vC; flat in float vP; out vec4 o; uniform sampler2D uDepthT; void main() { if (texelFetch(uDepthT, ivec2(gl_FragCoord.xy), 0).r < gl_FragCoord.z - 2e-5) discard; vec2 q = gl_PointCoord * 2.0 - 1.0; float r = dot(q, q); if (r > 1.0) discard; o = vec4(vC * exp(-r * 3.2), 0.0); }`, { ...share('uViewProj', 'uCamPos', 'uRes', 'uNow', 'uTime'), ...this.u }, { transparent: true, depthTest: false, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendEquation: THREE.AddEquation });
     this.points = new THREE.Points(g, m); this.points.frustumCulled = false; this.points.name = 'lives';
   }
   update() { this.points.visible = this.u.uLives.value > 0.002; }
