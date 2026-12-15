@@ -25,7 +25,7 @@ float crag0(vec2 q) { return ridged(q / vec2(15.0, 24.0), 3) * 3.4; }
 vec3 crag(vec2 q, float px) { float a = crag0(q), e = max(0.35, px * 1.3); vec2 g = vec2(crag0(q + vec2(e, 0.0)) - a, crag0(q + vec2(0.0, e)) - a) / e; return vec3(a + gnoise(q / vec2(3.4, 5.2)) * 0.80 * exp(-px * 0.8) + gnoise(q / 1.25) * 0.45 * exp(-px * 3.0) + (gnoise(q / vec2(70.0, 2.3)) * 0.45 + gnoise(q / vec2(40.0, 0.9)) * 0.16 * exp(-px * 2.0)), g); }
 mat2 rot(float a) { float c = cos(a), s = sin(a); return mat2(c, -s, s, c); }
 vec3 cropColor(float h, float ci) {
-  vec3 wheat = vec3(0.47, 0.34, 0.125), green = vec3(0.125, 0.19, 0.050), young = vec3(0.21, 0.28, 0.080), plough = vec3(0.19, 0.125, 0.080), rape = vec3(0.52, 0.42, 0.07), lav = vec3(0.21, 0.165, 0.25), barley = vec3(0.42, 0.36, 0.13);
+  vec3 wheat = vec3(0.47, 0.34, 0.125), green = vec3(0.125, 0.19, 0.050), young = vec3(0.21, 0.28, 0.080), plough = vec3(0.19, 0.125, 0.080), rape = vec3(0.52, 0.42, 0.07), lav = vec3(0.215, 0.165, 0.185), barley = vec3(0.42, 0.36, 0.13);
   float late = step(4.6, ci); if (h < 0.22) return wheat; if (h < 0.42) return green; if (h < 0.56) return young; if (h < 0.68) return plough; if (h < 0.80) return barley; if (h < 0.93) return late > 0.5 ? rape : wheat; return late > 0.5 && h > 0.972 ? lav : green;
 }
 void main() {
@@ -65,7 +65,7 @@ void main() {
   c = mix(c, vec3(0.80, 0.85, 0.92), snow); rough = mix(rough, 0.62, snow);
   // wet banks
   float wl = u > 0.72 && M.a > 0.02 ? 0.0 : riverLevel(clamp(u, 0.0, 1.0)); float wet = smoothstep(1.5, 0.15, h - wl) * step(0.0, u); wet = max(wet, M.a * smoothstep(1.4, 0.1, h)); vec3 bank = mix(vec3(0.33, 0.26, 0.17), vec3(0.55, 0.46, 0.31), smoothstep(0.3, 0.6, max(sandA, M.a))); c = mix(c, bank * (1.0 + 0.2 * n2), wet * 0.85); c *= 1.0 - 0.45 * smoothstep(0.7, 0.0, h - wl) * step(0.0, u); 
-  Surf s = surf(c, n); s.rough = rough; s.ao = L.z; s.trans = 0.0;
+  Surf s = surf(c, n); s.rough = rough; s.ao = mix(0.30, 1.0, L.z); s.trans = 0.0;
   if (snow > 0.5) s.spec = 0.06;
   // the edge of time: a line of firelight crossing the land
   float fr = (uNow - u) ; float line = exp(-pow(fr / mix(0.0011, 0.00045, uGlowAmt), 2.0)) + mix(0.16, 0.05, uGlowAmt) * exp(-max(fr, 0.0) / 0.0045) * step(0.0, fr); vec4 sq = cell(p * 2.6 + floor(uTime * 3.0) * 7.0); float sp = smoothstep(0.16, 0.02, sq.x) * step(0.62, sq.z); s.emit = vec3(1.0, 0.36, 0.07) * line * (0.22 + 1.6 * sp * exp(-px * 1.2) + 0.5 * sat(n2 + 0.3)) * uFrontAmt * mix(1.0, 0.14, uGlowAmt) * step(0.0, u) * step(uNow, 0.9995) * step(0.0005, uNow);
