@@ -30,7 +30,9 @@ export function planPlaces(path) {
 let plan = null;
 export function drawPlace(c, v, W, H, path) {
   const t = v.t; if (t < 51 || t > 291) return; plan ||= planPlaces(path); const s = H / 1080, k = env(t, 51, 291, 2, 2), p = plan.find((q) => t >= q.from && t <= q.to); c.save(); c.textAlign = 'left'; c.shadowColor = 'rgba(0,0,0,0.8)'; c.shadowBlur = 14 * s; const x = 64 * s, y = H - 62 * s;
-  c.fillStyle = '#fff6e8'; c.globalAlpha = 0.95 * k; c.font = `500 ${Math.round(29 * s)}px "EB Garamond", Garamond, Georgia, serif`; c.fillText(yearLabel(Math.min(2026, Math.round(yearAt(Math.max(0.03, v.now - 0.0105 * env(t, 78, 289, 9, 4)))))), x, y); // the year of what is passing, not of what is being begun far ahead
-  if (p) { c.globalAlpha *= env(t, p.from, p.to, 0.5, 0.5); c.font = `500 ${Math.round(33 * s)}px "EB Garamond", Garamond, Georgia, serif`; c.fillText(p.p.name, x, y - 40 * s); } c.restore();
+  const said = p ? env(t, p.from, p.to, 0.5, 0.5) : 0, size = (px) => { c.font = `500 ${Math.round(px * s)}px "EB Garamond", Garamond, Georgia, serif`; }; c.fillStyle = '#fff6e8';
+  // a place is given its own date; between places the years run on
+  size(29); c.globalAlpha = 0.95 * k * (1 - said); c.fillText(yearLabel(Math.min(2026, Math.round(yearAt(Math.max(0.03, v.now - 0.0105 * env(t, 78, 289, 9, 4)))))), x, y);
+  if (p) { c.globalAlpha = 0.95 * k * said; c.fillText(yearLabel(p.p.year), x, y); size(33); c.fillText(p.p.name, x, y - 40 * s); } c.restore();
 
 }
