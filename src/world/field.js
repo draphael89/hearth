@@ -116,14 +116,14 @@ void main() {
   }
 
   // --- pads: every real place gets level ground (or its own hill)
-  float ground = 0.0;
+  float ground = 0.0, padK = 0.0;
   for (int i = 0; i < uPadCount; i++) {
     vec4 a = texelFetch(uPads, ivec2(i, 0), 0), b = texelFetch(uPads, ivec2(i, 1), 0);
     float dist = length(p - a.xy);
     if (dist > a.z + max(b.x, b.z) + 60.0) continue;
     float wob = dist + (b.x > 8.0 ? 7.0 * gnoise(p / 23.0) : 0.0);
     float k = 1.0 - smoothstep(a.z, a.z + b.x, wob);
-    h = mix(h, a.w, k);
+    h = mix(h, a.w, k); padK = max(padK, k);
     float gr = b.z + 12.0 * gnoise(p / 31.0);
     if (dist < gr) ground = b.y;
   }
@@ -133,7 +133,7 @@ void main() {
   // --- the river cuts through all of it
   if (u >= -0.001 && u <= 1.02) {
     float bank = smoothstep(hw * 0.72, hw * 1.12 + 5.0, abs(d));
-    float fl = smoothstep(hw + 4.0, hw + 95.0, abs(d));
+    float fl = max(smoothstep(hw + 4.0, hw + 95.0, abs(d)), padK);
     h = mix(min(h, L + 2.2 + 0.8 * roll), h, fl);
     h = mix(L - 3.6, h, bank);
   }
