@@ -140,7 +140,7 @@ export class Pipeline {
   sample(jit, film) {
     const r = this.r, c = this.cam, g = G; r.autoClear = false; r.info.autoReset = false; g.uFrame.value = this.frame; g.uNear.value = c.near; g.uFar.value = c.far; g.uCamPos.value.copy(c.position);
     const view = c.matrixWorldInverse, proj = c.projectionMatrix; const clean = new THREE.Matrix4().multiplyMatrices(proj, view);
-    this.sky.update(r); if (g.uShadowOn.value > 0.5) this.shadows(film);
+    this.sky.update(r); if (g.uShadowOn.value > 0.5 && !this.held) this.shadows(film);
     const pj = proj.clone(); pj.elements[8] += (jit[0] * 2) / this.W; pj.elements[9] += (jit[1] * 2) / this.H; g.uViewProj.value.multiplyMatrices(pj, view); g.uInvViewProj.value.copy(g.uViewProj.value).invert(); g.uProj.value.copy(pj); g.uView.value.copy(view);
     r.setRenderTarget(this.main); r.setClearColor(0x000000, 0); r.clear(true, true, false); this.onPass?.('main', c, 0, 0); r.render(this.world, c);
     const T = this.main.textures, D = this.main.depthTexture; let u = this.pAo.u; u.uDepth.value = D; u.uNormalT.value = T[2]; u.uProjScale.value.set(proj.elements[0], proj.elements[5]); u.uDirs.value = this.q.ao; this.pAo.render(r, this.ao); this.pBlur.u.uAo.value = this.ao.texture; this.pBlur.render(r, this.ao2);
@@ -158,9 +158,11 @@ export class Pipeline {
     const k = (this.frame % 8) + 1, j = [halton(k, 2) - 0.5, halton(k, 3) - 0.5]; this.r.info.reset(); this.sample(j, false); const u = this.pTaa.u, next = this.hist[this.hflip], past = this.hist[1 - this.hflip]; u.uCur.value = this.comp.texture; u.uHist.value = past.texture; u.uDepth.value = this.main.depthTexture; u.uJit.value.set(j[0], j[1]); u.uReset.value = this.cut ? 1 : 0; this.pTaa.render(this.r, next); this.hflip = 1 - this.hflip; this.finish(next); G.uPrevViewProj.value.copy(this.prevClean); this.cut = false; this.frame++;
   }
   // A film frame: n full samples across the shutter, averaged in light.
-  still(n, step) {
+  // The shadows are drawn for the first sample and kept: nothing in them moves while one frame's shutter is open.
+  // With `quick` the clouds are marched as in a live picture, and the samples smooth them.
+  still(n, step, quick = false) {
     const r = this.r; r.setRenderTarget(this.acc); r.setClearColor(0, 0); r.clear(true, false, false); this.r.info.reset();
-    for (let i = 0; i < n; i++) { step?.((i + 0.5) / n); this.sample([halton(i + 1, 2) - 0.5, halton(i + 1, 3) - 0.5], true); this.pAdd.u.uSrc.value = this.comp.texture; this.pAdd.u.uK.value = 1 / n; this.pAdd.render(r, this.acc); this.frame++; }
-    this.finish(this.acc); this.cut = true; this.clouds.reset = true;
+    for (let i = 0; i < n; i++) { step?.((i + 0.5) / n); this.held = i > 0; this.sample([halton(i + 1, 2) - 0.5, halton(i + 1, 3) - 0.5], !quick); this.pAdd.u.uSrc.value = this.comp.texture; this.pAdd.u.uK.value = 1 / n; this.pAdd.render(r, this.acc); this.frame++; }
+    this.held = false; this.finish(this.acc); this.cut = true; this.clouds.reset = true;
   }
 }
