@@ -19,33 +19,32 @@ void main() {
   vec3 p = vec3(vUv, uSlice);
   if (uKind == 0) { float a = clamp(pf(p * 4.0, 4, 5, 5u) * 1.1 + 0.5, 0.0, 1.0), w = wf(p * 4.0, 4, 23u); float b = clamp((a - (1.0 - w) * 0.0) * 0.45 + w * 0.62, 0.0, 1.0); o = vec4(b, wf(p * 6.0, 6, 51u), wf(p * 12.0, 12, 61u), w); }
   else if (uKind == 1) { o = vec4(wf(p * 3.0, 3, 91u), wf(p * 6.0, 6, 93u), wf(p * 12.0, 12, 97u), 1.0); }
+  else if (uKind == 3) { // cloud tops from above: heads upon heads
+    vec2 wp = vec2(pf(vec3(vUv * 4.0, 0.3), 4, 4, 211u), pf(vec3(vUv * 4.0, 0.7), 4, 4, 223u)); float h = 0.0, g = 0.0, am = 0.50, k = 5.0;
+    for (int i = 0; i < 5; i++) { float c = worley(vec3((vUv + wp * 0.10 / float(i + 1)) * k, 0.5), int(k), 301u + uint(i) * 17u); float dome = 1.0 - (1.0 - c) * (1.0 - c) * 1.25; h += am * max(dome, 0.0); if (i < 2) g += (i == 0 ? 0.65 : 0.35) * max(dome, 0.0); am *= 0.50; k *= 2.0; }
+    float big = pf(vec3(vUv * 3.0, 0.9), 3, 4, 251u) * 1.2 + 0.5; o = vec4(clamp(h * 1.25 - 0.34 + (big - 0.5) * 0.55, 0.0, 1.0), clamp(g * 0.9 - 0.15 + (big - 0.5) * 0.9, 0.0, 1.0), big, 1.0); }
   else { vec3 q = vec3(vUv, 0.37); float a = pf(q * 5.0, 5, 6, 3u) * 1.15 + 0.5, b = wf(vec3(vUv * 7.0, 0.5), 7, 41u), c = pf(q * 3.0 + 0.0, 3, 5, 119u) * 1.3 + 0.5; o = vec4(a, b, c, wf(vec3(vUv * 16.0, 0.5), 16, 141u)); }
 }`;
 const BASE = -960, TOP = 330;
 export const CLOUD_FIELD = /* glsl */`
-uniform sampler3D uBody, uDetail; uniform sampler2D uWeather; uniform vec3 uCloudDrift; uniform float uCloudCover;
+uniform sampler3D uBody, uDetail; uniform sampler2D uWeather, uTops; uniform vec3 uCloudDrift; uniform float uCloudCover;
 const float CB = ${BASE.toFixed(1)}, CT = ${TOP.toFixed(1)};
 // Height of the cloud tops over a place: a rolling deck, with towers that stand clear of the disc.
 vec2 cloudTop(vec2 p) {
-  vec2 q = p + uCloudDrift.xz; float r = length(p);
-  vec4 a = textureLod(uWeather, q / 26000.0 + 0.13, 0.0); vec2 w = (a.zx - 0.5) * 2600.0; mat2 R = mat2(0.80, 0.60, -0.60, 0.80);
-  vec4 b = textureLod(uWeather, (q + w) / 9800.0 + vec2(0.37, 0.61), 0.0), c = textureLod(uWeather, R * (q - w * 0.6) / 17500.0 + vec2(0.71, 0.23), 0.0);
-  float out_ = smoothstep(2100.0, 5200.0, r), big = smoothstep(0.42, 0.86, a.z) ;
-  float calm = smoothstep(0.35, 0.75, c.r); float lumps = mix(b.g, c.g, 0.45 + 0.3 * calm); float deck = mix(-690.0, -262.0, sat(lumps * mix(0.95, 0.45, calm) + a.r * 0.30)) + mix(90.0, 20.0, calm) * (b.a - 0.5);
-  float tower = big * smoothstep(0.42, 0.90, lumps) * 620.0 * out_;
-  float under = smoothstep(2260.0, 1750.0, r);             // keep the deck clear of the rock
-  deck = mix(deck, min(deck, -470.0), under);
-  float cover = smoothstep(0.10, 0.48, a.r * 0.55 + b.r * 0.35 + c.r * 0.35 + uCloudCover);
+  vec2 q = p + uCloudDrift.xz; float r = length(p); vec4 a = textureLod(uWeather, q / 26000.0 + 0.13, 0.0); vec2 w = (a.zx - 0.5) * 2200.0; const mat2 R = mat2(0.80, 0.60, -0.60, 0.80);
+  float b = textureLod(uTops, (q + w) / 12500.0, 0.0).r, c = textureLod(uTops, R * (q - w * 0.7) / 34000.0 + vec2(0.31, 0.62), 0.0).g;
+  float body = b * (0.50 + 0.62 * c), cover = smoothstep(0.30, 0.52, c * 0.62 + a.r * 0.42 + uCloudCover);
+  float deck = mix(-880.0, -215.0, body) - (1.0 - cover) * 560.0;
+  float tower = smoothstep(0.56, 0.92, c) * smoothstep(0.35, 0.95, b) * 430.0 * smoothstep(2300.0, 5200.0, r);
+  float under = smoothstep(2350.0, 1800.0, r); deck = mix(deck, min(deck, -500.0), under); // keep the deck clear of the rock
   return vec2(deck + tower, cover);
 }
+// Solid inside, boiling at the skin: a heap of round heads, each made of smaller ones.
 float cloudDensity(vec3 p, vec2 top, float lod, bool fine) {
-  float h = (p.y - CB) / (top.x - CB); if (h <= 0.0 || h >= 1.0) return 0.0;
-  vec3 q = p + uCloudDrift; vec4 n = textureLod(uBody, q / 2150.0 + vec3(0.0, 0.0, 0.07) * sin(q.x / 5100.0), lod);
-  float shape = n.r * 0.62 + n.g * 0.26 + n.b * 0.12;
-  float prof = 1.0 - smoothstep(0.50, 1.0, h); float d = shape - mix(0.78, 0.30, prof * top.y) ; d /= 0.30;
-  if (d <= 0.0) return 0.0;
-  if (fine) { vec3 f = textureLod(uDetail, q / 285.0 + n.gbr * 0.12, max(lod - 0.5, 0.0)).rgb; float e = f.r * 0.55 + f.g * 0.30 + f.b * 0.15; d = (d - (1.0 - e) * 0.62) / (1.0 - (1.0 - e) * 0.62 + 0.05); }
-  return sat(d) * mix(0.55, 1.0, smoothstep(0.2, 0.9, h));
+  float s = top.x - p.y; if (s <= 0.0 || p.y <= CB) return 0.0;
+  vec3 q = p + uCloudDrift; vec4 n = textureLod(uBody, q / 1500.0, lod); float er = n.g * 0.60 + n.b * 0.40;
+  if (fine) { vec3 f = textureLod(uDetail, q / 330.0 + n.gbr * 0.10, max(lod - 0.5, 0.0)).rgb; er = er * 0.66 + (f.r * 0.6 + f.g * 0.4) * 0.34; }
+  float d = s / 165.0 - (1.0 - er) * 1.55 + 0.12; return smoothstep(0.0, 0.42, d) * smoothstep(CB, CB + 190.0, p.y);
 }
 // Shadow of the disc on the clouds below it.
 float discShade(vec3 p, vec3 key) { if (key.y < 0.01) return 1.0; float t = (-60.0 - p.y) / key.y; if (t <= 0.0) return 1.0; float r = length(p.xz + key.xz * t); float soft = 40.0 + t * 0.10; return smoothstep(1985.0 - soft, 1985.0 + soft, r) * 0.93 + 0.07; }
@@ -67,7 +66,7 @@ void main() {
   if (t1 > t0) {
     float nu = dot(rd, uKeyDir), phase = mix(hg(nu, 0.62), hg(nu, -0.18), 0.34) + 0.32 * hg(nu, 0.90);
     vec3 up = texelFetch(uAmbient, ivec2(0, 0), 0).rgb * uSunE / PI, side = texelFetch(uAmbient, ivec2(2, 0), 0).rgb * uSunE / PI; up += uNightSky * 1.6; side += uNightSky;
-    float jit = ign(gl_FragCoord.xy, uFrame); float t = t0, dt = max(16.0, t * 0.011); t += dt * jit; float sig = 0.017;
+    float jit = ign(gl_FragCoord.xy, uFrame); float t = t0, dt = max(16.0, t * 0.011); t += dt * jit; float sig = 0.030;
     for (int i = 0; i < uSteps; i++) {
       if (t >= t1 || thr < 0.012) break;
       vec3 p = ro + rd * t; vec2 top = cloudTop(p.xz); dt = max(16.0, t * 0.0105);
@@ -87,7 +86,7 @@ void main() {
   float mean = wt > 1e-4 ? ww / wt : min(scene, 70000.0);
   // far cloud melts into the sky it meets
   float hz = 1.0 - exp(-pow(mean / 27000.0, 1.35)); vec3 sk = skyRadiance(normalize(vec3(rd.x, max(rd.y, 0.004), rd.z)), uCamPos.y) * uSunE + uNightSky; light = mix(light, sk * (1.0 - thr), hz);
-  if (rd.y < 0.0 && scene > 5e5) { float under = thr; vec3 deep = mix(up_(), sk, 0.6); light += under * mix(deep * 0.55, sk, sat(1.0 + rd.y * 5.0)); thr = 0.0; }
+  if (rd.y < 0.0 && scene > 5e5) { float under = thr; vec3 deep = up_(); float lum = dot(sk, vec3(0.2126, 0.7152, 0.0722)); deep = mix(deep, vec3(0.21, 0.37, 0.68) * lum, 0.72); light += under * mix(deep * 0.62, sk, pow(sat(1.0 + rd.y * 3.2), 2.2)); thr = 0.0; }
   oC = vec4(light, thr); oD = vec4(mean, min(scene, 1e5), 0.0, 0.0);
 }`.replace('up_()', 'texelFetch(uAmbient, ivec2(0, 0), 0).rgb * uSunE / PI * vec3(0.45, 0.62, 0.9)');
 const STEADY_FS = /* glsl */`
@@ -116,7 +115,8 @@ export class Clouds {
       for (let i = 0; i < n; i++) { bake.u.uSlice.value = (i + 0.5) / n; if (i === n - 1) t.texture.generateMipmaps = true; renderer.setRenderTarget(t, i); renderer.render(bake.scene, new THREE.Camera()); } return t.texture; };
     this.body = vol(128, 0); this.detail = vol(48, 1);
     const w = new THREE.WebGLRenderTarget(512, 512, { type: THREE.HalfFloatType, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }); w.texture.wrapS = w.texture.wrapT = THREE.RepeatWrapping; bake.u.uKind.value = 2; bake.render(renderer, w);
-    this.u = { uBody: { value: this.body }, uDetail: { value: this.detail }, uWeather: { value: w.texture }, uCloudDrift: { value: new THREE.Vector3() }, uCloudCover: { value: 0.0 } };
+    const tp = new THREE.WebGLRenderTarget(1024, 1024, { type: THREE.HalfFloatType, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }); tp.texture.wrapS = tp.texture.wrapT = THREE.RepeatWrapping; bake.u.uKind.value = 3; bake.render(renderer, tp);
+    this.u = { uTops: { value: tp.texture }, uBody: { value: this.body }, uDetail: { value: this.detail }, uWeather: { value: w.texture }, uCloudDrift: { value: new THREE.Vector3() }, uCloudCover: { value: 0.13 } };
     this.march = new Pass(MARCH_FS, { ...this.u, ...share('uAmbient', 'uInvViewProj', 'uCamPos', 'uKeyDir', 'uKeyCol', 'uNightSky', 'uNear', 'uFar', 'uFrame', 'uSunE', 'uMie', 'uSkyView', 'uSunDir', 'uGlowTotal', 'uGlowAmt'), uDepth: { value: null }, uSteps: { value: 110 } });
     this.steady = new Pass(STEADY_FS, { uRaw: { value: null }, uRawD: { value: null }, uPast: { value: null }, uReset: { value: 1 }, ...share('uInvViewProj', 'uPrevViewProj', 'uCamPos') });
     this.flip = 0; this.reset = true;
