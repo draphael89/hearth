@@ -26,7 +26,8 @@ export function planPlaces(path) {
   const pick = (v) => { let best = null; for (const p of SITES) { if (!p.r && !p.bridge) continue; if ((v.now - (p.u - 0.004)) / 0.011 < 0.15) continue; const dx = p.x - v.pos[0], dz = p.z - v.pos[2], d = Math.hypot(dx, dz), lx = v.look[0] - v.pos[0], lz = v.look[2] - v.pos[2], L = Math.hypot(lx, lz) || 1, cos = (dx * lx + dz * lz) / (d * L); if (cos < 0.84 || d > 430 || d < 14) continue; const score = cos * cos * cos / (90 + d); if (!best || score > best.score) best = { p, score }; } return best?.p ?? null; };
   const out = []; let cur = null; for (let t = 51; t <= 290; t += 0.25) { const p = pick(path.at(t)); if (cur && cur.p === p) cur.to = t; else { if (cur?.p) out.push(cur); cur = { p, from: t, to: t }; } } if (cur?.p) out.push(cur);
   // forget glimpses, join a name to itself across a short gap, and let each name rest long enough to read
-  const kept = []; for (const s of out.filter((s) => s.to - s.from >= 1.25)) { const l = kept[kept.length - 1]; if (l && l.p === s.p && s.from - l.to < 3) l.to = s.to; else kept.push(s); } for (let i = 0; i < kept.length; i++) kept[i].to = Math.min(kept[i].to + 0.8, (kept[i + 1]?.from ?? 999) - 0.1); return kept.filter((s) => s.to - s.from > 1.4);
+  const kept = []; for (const s of out.filter((s) => s.to - s.from >= 1.25)) { const l = kept[kept.length - 1]; if (l && l.p === s.p && s.from - l.to < 3) l.to = s.to; else kept.push(s); } for (let i = 0; i < kept.length; i++) kept[i].to = Math.min(kept[i].to + 0.8, (kept[i + 1]?.from ?? 999) - 0.1); const A = 274.4, B = 283.2; for (const k of kept) { if (k.from < A && k.to > A) k.to = A - 0.1; else if (k.from >= A && k.from < B) k.from = B + 0.1; }   // whoever else is nearer, this is the rocket's moment
+  kept.push({ p: SITES.find((s) => s.id === 'saturn'), from: A, to: B }); return kept.filter((s) => s.to - s.from > 1.4);
 }
 let plan = null;
 export function drawPlace(c, v, W, H, path) {
