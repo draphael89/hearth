@@ -76,7 +76,7 @@ void main() {
         float tau = 0.0, reach = 26.0, at = 0.0; for (int k = 0; k < 5; k++) { at += reach; vec3 q = p + uKeyDir * (at - reach * 0.5); tau += cloudDensity(q, cloudTop(q.xz), lod + float(k) * 0.4, k < 1) * reach; reach *= 1.9; } tau *= sig * 0.80;
         float h = sat((p.y - CB) / (top.x - CB)); float sun = exp(-tau) * phase + exp(-tau * 0.26) * mix(phase, 0.0796, 0.6) * 0.52 + exp(-tau * 0.07) * 0.034; float pow_ = 1.0 - 0.6 * exp(-d * 6.0) * sat(0.65 - nu);
         float ds = discShade(p, uKeyDir); vec3 amb = mix(side * 0.42, up * 1.05, pow(h, 1.6)) * (1.0 - 0.35 * d) * mix(0.62, 1.0, ds);
-        vec3 s = uKeyCol * sun * pow_ * 2.5 * ds + amb * 0.62;
+        vec3 s = uKeyCol * sun * pow_ * 2.0 * ds + amb * 0.60;
         float rr = length(p.xz); s += uGlowTotal * uGlowAmt * exp(-max(rr - 1600.0, 0.0) / 620.0) * exp(-max(-150.0 - p.y, 0.0) / 420.0) * (0.3 + 0.7 * h) * 0.045;
         float e = d * sig * (t > 9000.0 ? 1.5 : 1.0), st = exp(-e * dt); light += thr * s * (1.0 - st); ww += thr * (1.0 - st) * t; wt += thr * (1.0 - st); thr *= st;
       } else dt *= 1.5;

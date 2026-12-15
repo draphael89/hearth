@@ -43,7 +43,7 @@ void shade(vec3 wp, Surf s, float ground, out vec3 direct, out vec3 ambient) {
   direct += min(D * 0.25 / max(0.1, vh * vh * (s.rough + 0.5)), 60.0) * F * uKeyCol * max(nl, 0.0) * sh;
   for (int i = 0; i < 8; i++) { vec4 f = uFires[i]; if (f.w <= 0.0) continue; vec3 L = f.xyz - wp; float d2 = dot(L, L); if (d2 > f.w * f.w) continue; vec3 l = L / sqrt(d2 + 1e-4); float w = 1.0 - d2 / (f.w * f.w); direct += dif / PI * uFireCol[i] * max(dot(s.n, l) * 0.8 + 0.2, 0.0) / (d2 + 1.2) * w * w; }
   direct += dif / PI * townGlow(wp, s.n, ground) + s.emit;
-  ambient = dif / PI * skyLight(s.n) * s.ao;
+  ambient = dif / PI * skyLight(s.n) * s.ao * 1.28;
   if (s.metal > 0.0) { vec3 R = reflect(-V, s.n); R.y = abs(R.y); ambient += s.albedo * s.metal * (skyRadiance(normalize(R + s.n * s.rough), wp.y) * uSunE + uNightSky) * s.ao; }
 }
 `;

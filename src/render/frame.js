@@ -13,6 +13,6 @@ export const G = {
   uField: { value: null }, uMask: { value: null }, uLandN: { value: null }, uPaint: { value: null }, uRim: { value: null }, uExtent: { value: 4300 },
   uGlow: { value: null }, uGlowAmt: { value: 0 }, uGlowTotal: V3(),
   uFires: { value: Array.from({ length: 8 }, () => new THREE.Vector4(0, -9999, 0, 0)) }, uFireCol: { value: Array.from({ length: 8 }, () => new THREE.Vector3()) },
-  uWind: { value: new THREE.Vector2(0.8, 0.6) }, uLamp: { value: 0 }, uPass: { value: 0 }, uFrontAmt: { value: 1 },
+  uWind: { value: new THREE.Vector2(0.8, 0.6) }, uLamp: { value: 0 }, uPass: { value: 0 }, uFrontAmt: { value: 1 }, uHeart: { value: 1 }, uWhite: V3(1, 1, 1),
 };
 export const share = (...names) => Object.fromEntries((names.length ? names : Object.keys(G)).map((k) => [k, G[k]]));

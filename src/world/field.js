@@ -91,9 +91,13 @@ void main() {
   float crest = pow(foot, 1.55);
   float ridgeH = rh * crest * massif * (0.28 + 1.25 * rd);
   // --- the mountain at the centre of the world
-  float mt = smoothstep(236.0, 12.0, r + 34.0 * roll);
+  // A broad old volcano with snow on its shoulders and the hearth of the world in its crater.
   float rim0 = ridged((p + warp * 60.0) / 150.0, 7);
-  float mountain = 335.0 * pow(mt, 1.45) * (0.60 + 0.62 * rim0);
+  vec2 md = p / max(r, 1.0); float gully = ridged(md * 2.6 + warp * 0.5 + r / 420.0, 5);
+  float mr = r + 22.0 * roll - 16.0 * (gully - 0.5) * smoothstep(20.0, 110.0, r);
+  float cone = pow(sat(1.0 - mr / 244.0), 1.62);
+  float mountain = 236.0 * cone * (0.93 + 0.14 * rim0 * smoothstep(10.0, 90.0, r));
+  mountain = min(mountain, 168.0 + 9.0 * gnoise(md * 2.4) + 4.0 * gnoise(md * 7.0)) - 34.0 * smoothstep(30.0, 9.0, r + 5.0 * gnoise(md * 3.0));
   if (u < 0.0 || (u < T1 && d0 < 0.0)) ridgeH = mix(ridgeH, 0.0, smoothstep(330.0, 240.0, r));
   h += ridgeH + mountain;
 
@@ -116,14 +120,14 @@ void main() {
   }
 
   // --- pads: every real place gets level ground (or its own hill)
-  float ground = 0.0;
+  float ground = 0.0, padK = 0.0;
   for (int i = 0; i < uPadCount; i++) {
     vec4 a = texelFetch(uPads, ivec2(i, 0), 0), b = texelFetch(uPads, ivec2(i, 1), 0);
     float dist = length(p - a.xy);
     if (dist > a.z + max(b.x, b.z) + 60.0) continue;
     float wob = dist + (b.x > 8.0 ? 7.0 * gnoise(p / 23.0) : 0.0);
     float k = 1.0 - smoothstep(a.z, a.z + b.x, wob);
-    h = mix(h, a.w, k);
+    h = mix(h, a.w, k); padK = max(padK, k);
     float gr = b.z + 12.0 * gnoise(p / 31.0);
     if (dist < gr) ground = b.y;
   }
@@ -133,7 +137,7 @@ void main() {
   // --- the river cuts through all of it
   if (u >= -0.001 && u <= 1.02) {
     float bank = smoothstep(hw * 0.72, hw * 1.12 + 5.0, abs(d));
-    float fl = smoothstep(hw + 4.0, hw + 95.0, abs(d));
+    float fl = max(smoothstep(hw + 4.0, hw + 95.0, abs(d)), padK);
     h = mix(min(h, L + 2.2 + 0.8 * roll), h, fl);
     h = mix(L - 3.6, h, bank);
   }

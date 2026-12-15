@@ -59,6 +59,6 @@ void main() {
   // the fire underneath
   float deep = smoothstep(360.0, 760.0, vA.y); float cr = 1.0 - abs(gnoise(vec2(a * 14.0, vW.y / 55.0) + 0.5 * gnoise(vec2(a * 40.0, vW.y / 18.0)))); cr = pow(sat(cr), 26.0 - 14.0 * deep); float pulse = 0.75 + 0.25 * sin(uTime * 0.9 + vW.y * 0.01);
   s.emit = vec3(3.2, 0.72, 0.10) * cr * deep * pulse * uHeart; s.flag = 0.0; emitG(vW, s, 0.0);
-}`, { ...litUniforms(), uPass: G.uPass, uHeart: { value: 1 } }, { side: THREE.DoubleSide });
+}`, { ...litUniforms(), uPass: G.uPass, uHeart: G.uHeart }, { side: THREE.DoubleSide });
   const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; mesh.name = 'rim'; return mesh;
 }
