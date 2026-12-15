@@ -10,6 +10,9 @@ const EXPOSURE = [[-18, 4.2], [-10, 3.3], [-5, 1.8], [-2, 1.0], [1, 0.70], [5, 0
 export const HEADING = 1.69;   // compass bearing of sunrise, radians
 // hour 0..24 -> sun. Noon is kept low enough to model form; the sun swings round the disc during the day.
 export function sunAt(hour) { const a = ((hour - 6) / 12) * Math.PI, el = Math.sin(a) * 52, az = HEADING + ((hour - 6) / 12) * Math.PI * 0.92; return { el, az }; }
+// All of history is one day, as in the film: the year on the dial -> the hour. Past 24 is the next morning.
+const DAY = [[0, 1.5], [0.08, 3.6], [0.15, 5.3], [0.20, 6.5], [0.26, 7.8], [0.35, 9.4], [0.50, 12], [0.62, 14], [0.70, 15.4], [0.78, 16.7], [0.85, 17.5], [0.885, 18.1], [0.91, 18.9], [0.94, 22.2], [0.97, 24.6], [1, 30.5]];
+export function dayHour(u) { let i = 1; while (i < DAY.length - 1 && DAY[i][0] < u) i++; const [a, h] = DAY[i - 1], [b, k] = DAY[i]; return h + (k - h) * Math.min(1, Math.max(0, (u - a) / (b - a))); }
 export function setLight(el, az, opt = {}) {
   const e = (el * Math.PI) / 180; const sun = G.uSunDir.value.set(Math.cos(e) * Math.cos(az), Math.sin(e), Math.cos(e) * Math.sin(az));
   const mel = ((opt.moonEl ?? clamp(14 - el * 1.1, -30, 46)) * Math.PI) / 180, maz = opt.moonAz ?? az + Math.PI * 0.86; const moon = G.uMoonDir.value.set(Math.cos(mel) * Math.cos(maz), Math.sin(mel), Math.cos(mel) * Math.sin(maz));

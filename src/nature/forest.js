@@ -226,7 +226,7 @@ float hs(float n) { return fract(sin(n * 127.1 + 3.7) * 43758.5453); }
 bool tree() {
   int i = int(iId); ivec2 q = ivec2((i & 511) * 3, i >> 9); A = texelFetch(uTrees, q, 0); B = texelFetch(uTrees, q + ivec2(1, 0), 0); C = texelFetch(uTrees, q + ivec2(2, 0), 0); kind_ = int(B.w + 0.5) & 31; seed_ = fract(C.w);
   float g = clamp((uNow - B.y) / ${GROW}, 0.0, 1.0), f = clamp((uNow - B.z) / ${FELL}, 0.0, 1.0); size_ = B.x * (1.0 - pow(1.0 - g, 2.2)) * (1.0 - smoothstep(0.45, 1.0, f));
-  vS = vec4(float(kind_), seed_, floor(C.w) * 0.01, A.y); vC = vec4(C.rgb, B.x); vFade = vec2(1.0, 0.0); fell = f * f * 1.35; return size_ > 0.002;
+  float sw = floor(C.w); vS = vec4(float(kind_), seed_, max(mod(sw, 100.0) * 0.0101, step(100.0, sw) * 0.86 * smoothstep(0.048 + 0.02 * seed_, 0.085, uNow) * (1.0 - smoothstep(0.165 + 0.03 * seed_, 0.215, uNow))), A.y); vC = vec4(C.rgb, B.x); vFade = vec2(1.0, 0.0); fell = f * f * 1.35; return size_ > 0.002;
 }
 void gone() { gl_Position = vec4(0.0, 0.0, -3.0, 1.0); vW = vL = vec3(0); vN = vec3(0, 1, 0); vT = vX = vec4(0); }
 // how far along each handover this tree is: the same sum the CPU uses to choose
@@ -416,7 +416,9 @@ function grow(ctx) {
   const CS_ = 64, CN = Math.ceil(4300 / CS_), cellOf = (i) => Math.floor((P.Z[i] + 2150) / CS_) * CN + Math.floor((P.X[i] + 2150) / CS_), group = (i) => (P.D[i] < 2 ? 1 : P.B[i] > -0.5 ? 2 : 0), when = (i) => (P.D[i] < 2 ? P.D[i] : P.B[i]);
   const order = Array.from({ length: n }, (_, i) => i), key = new Float64Array(n); for (let i = 0; i < n; i++) key[i] = (cellOf(i) * 3 + group(i)) * 16 + when(i); order.sort((a, b) => key[a] - key[b] || a - b);
   const rows = Math.max(1, Math.ceil(n / 512)), data = new Float32Array(1536 * rows * 4), px = new Float32Array(n), py = new Float32Array(n), pz = new Float32Array(n), fs = new Float32Array(n), sv = new Uint8Array(n), time = new Float32Array(n), seeds = new Float32Array(n), cells = [];
-  order.forEach((i, j) => { const k = P.KV[i] & 31, v = P.KV[i] >> 5, seed = Math.min(0.999, Math.max(0.001, P.SD[i])); data.set([P.X[i], P.Y[i], P.Z[i], hash2(P.X[i] * 8, P.Z[i] * 8, 91) * TAU, P.S[i], P.B[i], P.D[i], P.KV[i], P.TR[i], P.TG[i], P.TB[i], Math.floor(clamp(P.SN[i]) * 100) + seed], j * 12); px[j] = P.X[i]; py[j] = P.Y[i] + out[k].H * P.S[i] * 0.5; pz[j] = P.Z[i]; fs[j] = Math.pow(out[k].H * P.S[i] * 0.1, 0.7); sv[j] = k * NV + v; time[j] = when(i); seeds[j] = Math.fround(seed);
+  // does the ice age reach this tree? the twin of the rule in terrain.js
+  const cold = (x, z) => { const field = ctx.field, u = field.at(field.u, x, z); return !(Math.hypot(x, z) < 420 && u < 0.09) && pick('sand', chapterIndex(clamp(u))) < 0.28; };
+  order.forEach((i, j) => { const k = P.KV[i] & 31, v = P.KV[i] >> 5, seed = Math.min(0.999, Math.max(0.001, P.SD[i])); data.set([P.X[i], P.Y[i], P.Z[i], hash2(P.X[i] * 8, P.Z[i] * 8, 91) * TAU, P.S[i], P.B[i], P.D[i], P.KV[i], P.TR[i], P.TG[i], P.TB[i], Math.floor(clamp(P.SN[i]) * 99) + (cold(P.X[i], P.Z[i]) ? 100 : 0) + seed], j * 12); px[j] = P.X[i]; py[j] = P.Y[i] + out[k].H * P.S[i] * 0.5; pz[j] = P.Z[i]; fs[j] = Math.pow(out[k].H * P.S[i] * 0.1, 0.7); sv[j] = k * NV + v; time[j] = when(i); seeds[j] = Math.fround(seed);
     const c = cellOf(i), g = group(i); let e = cells[cells.length - 1]; if (!e || e.id !== c) cells.push((e = { id: c, a: [j, j, j], b: [j, j, j], y0: 1e9, y1: -1e9, x: ((c % CN) + 0.5) * CS_ - 2150, z: (Math.floor(c / CN) + 0.5) * CS_ - 2150, y: 0, r: 0, hi: 0, lo: 1e9 })); if (e.b[g] === e.a[g]) e.a[g] = j; e.b[g] = j + 1; e.y0 = Math.min(e.y0, P.Y[i]); e.y1 = Math.max(e.y1, P.Y[i] + out[k].H * P.S[i] * 1.1); e.hi = Math.max(e.hi, fs[j]); e.lo = Math.min(e.lo, fs[j]); });
   for (const e of cells) { e.y = (e.y0 + e.y1) / 2; e.r = Math.hypot(CS_ * 0.7072, (e.y1 - e.y0) / 2) + 6; }
   // the same little shake of the handover distance that the shader gives each tree

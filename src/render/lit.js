@@ -14,6 +14,8 @@ export const LIT = MEDIUM + SKYVIEW + /* glsl */`
 uniform sampler2DShadow uShadow; uniform mat4 uShadowMat[4]; uniform vec4 uShadowSize; uniform float uShadowOn;
 uniform sampler2D uAmbient, uGlow; uniform vec3 uKeyDir, uKeyCol, uNightSky, uCamPos; uniform float uSunE, uGlowAmt, uExtent, uFrame, uTime, uNow, uNight, uFill;
 uniform vec4 uFires[8]; uniform vec3 uFireCol[8];
+// the last ice age, on this disc's clock: in by about 90,000 years ago, deepest near 20,000 BCE, gone by 9,000 BCE
+float iceAge() { return smoothstep(0.048, 0.090, uNow) * (1.0 - smoothstep(0.172, 0.222, uNow)); }
 const vec2 PD[8] = vec2[8](vec2(-0.326, -0.406), vec2(-0.840, -0.074), vec2(-0.696, 0.457), vec2(-0.203, 0.621), vec2(0.962, -0.195), vec2(0.473, -0.480), vec2(0.519, 0.767), vec2(0.185, -0.893));
 float shadowAt(vec3 wp, vec3 n) {
   if (uShadowOn < 0.5) return 1.0;
