@@ -1,8 +1,5 @@
 // Opening, film, and exploring by hand.
 import CSS from './style.css';
-import eb from '../assets/eb-garamond-latin-500-normal.woff2';
-import ebi from '../assets/eb-garamond-latin-400-italic.woff2';
-import co from '../assets/cormorant-garamond-latin-500-normal.woff2';
 import { Rig } from './rig.js';
 import { Sound } from '../audio/sound.js';
 import { SITES } from '../world/sites.js';
@@ -18,7 +15,7 @@ const people = (n) => (n >= 1e9 ? `${(n / 1e9).toFixed(n < 1e10 ? 1 : 0)} billio
 const TALL = {};
 
 export async function start(app) {
-  const { LENGTH, G } = app; document.head.append(Object.assign(document.createElement('style'), { textContent: `@font-face{font-family:"EB Garamond";font-weight:500;src:url(${eb})}@font-face{font-family:"EB Garamond";font-style:italic;font-weight:400;src:url(${ebi})}@font-face{font-family:"Cormorant Garamond";font-weight:500;src:url(${co})}` + CSS }));
+  const { LENGTH, G } = app; document.head.append(Object.assign(document.createElement('style'), { textContent: CSS }));
   const ui = el(`<div id="ui"><canvas id="words" aria-hidden="true"></canvas><div class="names"></div><div class="you" hidden></div>
   <div class="foot" hidden><div class="row"><div><div class="age"></div><div class="year" aria-live="polite"></div></div><div class="dial"><div class="ages"></div><input type="range" class="when" min="0" max="${CHAPTERS.length}" step="0.005" aria-label="Year"></div><div class="hour"><label for="hr">Time of day</label><input id="hr" type="range" min="0" max="24" step="0.02"></div></div>
   <div class="tools"><button class="rise">Watch it rise</button><button class="lives" aria-pressed="false">Everyone who ever lived</button><button class="born">Find your light</button><button class="index">All ${SITES.length} places</button><button class="film">Play the film</button><button class="snd" aria-pressed="true">Sound</button></div></div>
@@ -75,7 +72,7 @@ export async function start(app) {
   const frame = (T) => {
     const ms = T - last; last = T; const dt = Math.min(0.05, ms / 1000); pace(ms); quiet += dt; document.body.classList.toggle('still', mode === 'film' && quiet > 2.5);
     if (mode === 'film') {
-      if (!paused) { const s = sound.time('film'); t = s !== null && s >= 0 ? (Math.abs(s - t) > 0.12 ? s : t + dt + (s - t) * 0.05) : t + dt; } if (t >= LENGTH) { t = LENGTH; toExplore(true); } else { const v = app.film(t); app.live(); ctx.clearRect(0, 0, words.width, words.height); app.drawWords(ctx, t, words.width, words.height); app.drawPlace(ctx, v, words.width, words.height); if (document.activeElement !== bar || !bar.matches(':active')) bar.value = t; bar.style.setProperty('--p', `${(t / LENGTH) * 100}%`); $('.bar').classList.toggle('on', quiet < 2.5 || paused); }
+      if (!paused) { const s = sound.time('film'); t = s !== null && s >= 0 ? (Math.abs(s - t) > 0.12 ? s : t + dt + (s - t) * 0.05) : t + dt; } if (t >= LENGTH) { t = LENGTH; toExplore(true); } else { const v = app.film(t); app.live(); ctx.clearRect(0, 0, words.width, words.height); app.drawWords(ctx, t, words.width, words.height); app.drawPlace(ctx, v, words.width, words.height, app.path); if (document.activeElement !== bar || !bar.matches(':active')) bar.value = t; bar.style.setProperty('--p', `${(t / LENGTH) * 100}%`); $('.bar').classList.toggle('on', quiet < 2.5 || paused); }
     }
     if (mode !== 'film') {
       G.uTime.value += dt; if (rising) { wantNow = now = Math.min(1, now + dt / 75); if (now >= 1) setNow(1); } else { const g = wantNow - now; now += Math.sign(g) * Math.min(Math.abs(g), dt * Math.max(0.03, Math.abs(g) * 2.2)); } hour += (wantHour - hour) * (1 - Math.exp(-dt * 1.6)); lives += (wantLives - lives) * (1 - Math.exp(-dt * 1.8));
@@ -84,5 +81,5 @@ export async function start(app) {
     }
     requestAnimationFrame(frame);
   };
-  await document.fonts.ready; requestAnimationFrame(frame); setTimeout(() => veil.classList.remove('on'), 250);
+  requestAnimationFrame(frame); setTimeout(() => veil.classList.remove('on'), 250);
 }

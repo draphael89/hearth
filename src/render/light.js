@@ -16,6 +16,6 @@ export function setLight(el, az, opt = {}) {
   const T = sunTransmittance(sun.y), E = G.uSunE.value; const sc = G.uSunCol.value.set(T[0] * E, T[1] * E, T[2] * E); const night = G.uNight.value = smooth(-1, -11, el); const moonK = smooth(-3.5, -9, el) * smooth(-0.02, 0.15, moon.y) * (opt.moon ?? 1); const mc = G.uMoonCol.value.set(0.30, 0.40, 0.62).multiplyScalar(moonK * 0.40);
   const dayKey = el > -3.2; G.uKeyDir.value.copy(dayKey ? sun : moon); if (dayKey && sun.y < 0.012) { G.uKeyDir.value.y = 0.012; G.uKeyDir.value.normalize(); } G.uKeyCol.value.copy(dayKey ? sc : mc);
   // the eye gets used to the colour of the light, though never completely
-  { const l = T[0] * 0.2126 + T[1] * 0.7152 + T[2] * 0.0722, k = 0.40 * smooth(-3, 3, el) * (opt.adapt ?? 1), w = [0, 1, 2].map((i) => Math.pow(l / Math.max(T[i], l * 0.16), k)); const wl = w[0] * 0.2126 + w[1] * 0.7152 + w[2] * 0.0722; G.uWhite.value.set(w[0] / wl, w[1] / wl, w[2] / wl); }
+  { const l = Math.max(1e-5, T[0] * 0.2126 + T[1] * 0.7152 + T[2] * 0.0722), k = 0.40 * smooth(-3, 3, el) * (opt.adapt ?? 1), w = [0, 1, 2].map((i) => Math.pow(l / Math.max(T[i], l * 0.16), k)); const wl = w[0] * 0.2126 + w[1] * 0.7152 + w[2] * 0.0722; G.uWhite.value.set(w[0] / wl, w[1] / wl, w[2] / wl); }
   const n = smooth(1, -9, el); G.uNightSky.value.set(0.0052, 0.0085, 0.0195).multiplyScalar(n * (opt.nightSky ?? 1)); G.uExposure.value = key(el, EXPOSURE) * (opt.ev ?? 1); G.uLamp.value = smooth(5, -4, el); G.uGlowAmt.value = G.uLamp.value; G.uHaze.value = opt.haze ?? lerp(1.0, 1.5, smooth(14, 0, Math.abs(el)));
 }
