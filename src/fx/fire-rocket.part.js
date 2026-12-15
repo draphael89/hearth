@@ -32,19 +32,25 @@ const GLARE_FS = DEPTH + /* glsl */`
 in vec2 vQ; flat in vec3 vC; out vec4 o; void main() { float r = length(vQ); if (r > 1.0) discard; float e = 1.0 - r; o = vec4(vC * (0.10 * e * e + 0.55 * pow(e, 7.0) + 0.35 * exp(-r * r * 160.0)) * softly(60.0), 0.0); }`;
 // Steam: each ball is placed here, on the processor, so that they can be drawn far to near. Lit by sun, sky and the flame (it is one of uFires).
 const STEAM_VS = AIR + PLACE + LIGHT_AT + /* glsl */`
-in vec3 position; in vec4 iA, iB; out vec2 vQ; flat out vec4 vN; flat out vec3 vCol, vKey, vUp, vSide, vExt, vIns, vSun, vW; uniform sampler2D uField; uniform float uEye;
+in vec3 position; in vec4 iA, iB; out vec2 vQ; flat out vec4 vN; flat out vec3 vFire, vFireC, vCol, vKey, vUp, vSide, vExt, vIns, vSun, vW; uniform sampler2D uField; uniform float uEye;
 void main() {
   vec3 p = iA.xyz, F = normalize(uCamPos - p), R = normalize(cross(vec3(0, 1, 0), F)), Up = cross(F, R); float w = iA.w, op = iB.y; vec4 v = uViewProj * vec4(p, 1.0); op *= smoothstep(0.2, 1.3, v.w / w); if (op < 0.004 || v.w < 0.5) { gl_Position = NOWHERE; return; }
   float tn = iB.x * 6.28 + iB.z * 0.04, ct = cos(tn), st = sin(tn); vec3 R2 = R * ct + Up * st, U2 = Up * ct - R * st; vQ = position.xy; vec2 q = position.xy * w * 1.45; gl_Position = uViewProj * vec4(p + R2 * q.x + U2 * q.y, 1.0); vN = vec4(iB.x * 7.0, iB.x * 3.3, iB.z * 0.035 + iB.x, op); vSun = vec3(dot(uKeyDir, R2), dot(uKeyDir, U2), dot(uKeyDir, F));
-  airTo(p, vExt, vIns); skyAt(vUp, vSide); vec3 hot = glowAt(p, p.y) * 0.32; hot /= 1.0 + dot(hot, vec3(0.4)) / (0.13 * uEye);   // the nearest steam is bright, not blank
-  vUp += hot * 0.6; vSide += hot; float mu = dot(-F, uKeyDir); vCol = mix(vec3(0.80, 0.80, 0.81), vec3(0.50, 0.42, 0.36), iB.w); vKey = uKeyCol * keyAt(p + uKeyDir * w * 0.6, w); vW = vec3(w, 0.51 / pow(1.49 - 1.4 * mu, 1.5), 1.0);
+  airTo(p, vExt, vIns); skyAt(vUp, vSide); vec3 hot = glowAt(p, p.y) * 0.32; hot /= 1.0 + dot(hot, vec3(0.4)) / (0.13 * uEye); vUp += hot * 0.10; vSide += hot * 0.22;   // a little reaches everywhere, scattered through the cloud
+  // the rest comes from one side. The flame is a tall column: the part of it nearest this billow's underside is what lights it
+  vec3 fl = uFires[0].xyz; fl.y = clamp(p.y - w * 0.5, fl.y - 45.0, fl.y + 45.0); vec3 tf = fl - p; float df = max(length(tf), 1.0); tf /= df; vFire = vec3(dot(tf, R2), dot(tf, U2), dot(tf, F)); float near = 1.0 / (1.0 + df * df / 2400.0); vFireC = mix(vec3(1.0, 0.34, 0.045), vec3(1.0, 0.50, 0.12), near) * uFireCol[0].r / 4200.0 * uEye * (11.0 * near * near + 2.2 * near + 0.18 * exp(-df / 90.0));
+  float mu = dot(-F, uKeyDir); vCol = mix(vec3(0.80, 0.80, 0.81), vec3(0.50, 0.42, 0.36), iB.w); vKey = uKeyCol * keyAt(p + uKeyDir * w * 0.6, w); vW = vec3(w, 0.51 / pow(1.49 - 1.4 * mu, 1.5), 1.0);
 }`;
+// The puff of every other smoke, with firelight added: strongest on the edge that faces the flame, gone two fifths of the way across,
+// and kept out of the folds, which stay dark so the billows have form.
+const STEAM_FS = PUFF_FS.replace('flat in vec4 vN; flat in vec3 vCol,', 'flat in vec4 vN; flat in vec3 vFire, vFireC, vCol,').replace('vec3 L = vCol * (key', /* glsl */`float fold = smoothstep(0.30, 0.66, n + 0.10 * (1.0 - r2)), face = clamp(dot(nrm, vFire) * 0.75 + 0.25, 0.0, 1.0), deep = max(0.0, 0.5 - 0.5 * dot(vQ, vFire.xy) / max(length(vFire.xy), 0.25)); float fire = face * face * (0.16 + 0.84 * exp(-deep * deep / 0.16)) * mix(0.06, 1.0, fold);
+  vec3 L = vCol * vFireC * fire + mix(0.30, 0.90, fold) * vCol * (key`);
 const PUFFS = 120;
 
 export class Rocket {
   constructor(site, field) {
     this.site = site; this.field = field; this.power = 0; this.pos = new THREE.Vector3(); this.dir = new THREE.Vector3(0, -1, 0); this.pad = null; this.since = null; const V = () => ({ value: new THREE.Vector3() }); this.u = { uJet: V(), uX: V(), uY: V(), uZ: V(), uPush: { value: 0 }, uShake: { value: 1 } }; const one = (b) => { const g = table(b, {}, 1); g.instanceCount = 1; return g; };
-    const steam = () => table(QUAD, { iA: 4, iB: 4 }, PUFFS), cloud = fxMaterial(STEAM_VS, PUFF_FS, { uField: { value: field.tex } }); this.behind = steam(); this.before = steam(); this.fx = [mesh(this.behind, cloud, 15, 'rocket-steam'), mesh(this.before, cloud, 29, 'rocket-steam-near'), mesh(one(CUBE), fxMaterial(JET_VS, JET_FS, this.u, { side: THREE.BackSide }), 27, 'rocket-flame'), mesh(one(QUAD), fxMaterial(GLARE_VS, GLARE_FS, this.u), 28, 'rocket-glare')];
+    const steam = () => table(QUAD, { iA: 4, iB: 4 }, PUFFS), cloud = fxMaterial(STEAM_VS, STEAM_FS, { uField: { value: field.tex } }); this.behind = steam(); this.before = steam(); this.fx = [mesh(this.behind, cloud, 15, 'rocket-steam'), mesh(this.before, cloud, 29, 'rocket-steam-near'), mesh(one(CUBE), fxMaterial(JET_VS, JET_FS, this.u, { side: THREE.BackSide }), 27, 'rocket-flame'), mesh(one(QUAD), fxMaterial(GLARE_VS, GLARE_FS, this.u), 28, 'rocket-glare')];
   }
   // its light, as one of the eight: { x, y, z, reach, e } or null
   light(t) { if (this.power < 0.002) return null; const k = 18 + 20 * this.power; return { x: this.pos.x + this.dir.x * k, y: this.pos.y + this.dir.y * k, z: this.pos.z + this.dir.z * k, reach: 620, e: 4200 * this.power * this.power * Math.pow(U.uEye.value, 0.7) * this.shake(t) }; }

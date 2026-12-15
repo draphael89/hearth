@@ -2,6 +2,7 @@
 // row slides forward without ever swapping places, and can be drawn far puff first from either side.
 import * as THREE from 'three';
 import { clamp, hash2, smooth } from '../core/math.js';
+import { share } from '../render/frame.js';
 import { AIR, DEPTH, LIGHT_AT, PLACE, QUAD, fxMaterial, mesh, table } from './fire-common.part.js';
 
 // rise: metres climbed · life: seconds · w0, w1: half-width when born and when gone · thick: opacity · wind: metres per second · colour of the stuff
@@ -17,7 +18,7 @@ export const PUFFS = 33;   // near; from afar every third one is drawn, larger
 const VS = (step) => AIR + PLACE + LIGHT_AT + /* glsl */`
 #define STEP ${step}
 const vec4 SA[${N}] = vec4[${N}](${row((s) => `vec4(${[s.rise, s.life, s.w0, s.w1].map(fl)})`)}); const vec3 SB[${N}] = vec3[${N}](${row((s) => `vec3(${[s.thick, s.wind, s.curl].map(fl)})`)}); const vec3 SC[${N}] = vec3[${N}](${row((s) => `vec3(${s.col.map(fl)})`)});
-in vec3 position; in vec4 iA, iB; out vec2 vQ; flat out vec4 vN; flat out vec3 vCol, vKey, vUp, vSide, vExt, vIns, vSun, vW; uniform sampler3D uCurl; uniform vec2 uWind; uniform sampler2D uField; uniform float uEye;
+in vec3 position; in vec4 iA, iB; out vec2 vQ; flat out vec4 vN; flat out vec3 vCol, vKey, vUp, vSide, vExt, vIns, vSun, vW; uniform sampler3D uCurl; uniform vec2 uWind; uniform sampler2D uField; uniform float uEye, uNight;
 // Where the smoke that left a fraction (age) of a lifetime ago has got to. xyz, and w = how wide it has grown.
 vec4 drift(float age, float life, vec4 A, vec3 B, float s) {
   float a = age * life, born = uTime - a, lag = life * 0.22; vec4 slow = textureLod(uCurl, vec3(born * 0.031, iB.x, 0.3), 0.0); vec2 wd = normalize(uWind); wd += vec2(-wd.y, wd.x) * slow.y * 0.45;
@@ -35,6 +36,8 @@ void main() {
   vec3 F = normalize(uCamPos - p), T = along - F * dot(along, F); float tl = length(T); vec3 Up = tl > 1e-4 ? T / tl : vec3(0, 1, 0), R = cross(Up, F); float long_ = 1.0 + 0.5 * tl / w; vQ = position.xy; vec2 q = position.xy * w * 1.45 * vec2(1.0, long_);
   vN = vec4(h.xy * 7.0 + iB.x, a * 0.055 + h.z, op); vSun = vec3(dot(uKeyDir, R), dot(uKeyDir, Up), dot(uKeyDir, F)); gl_Position = uViewProj * vec4(p + R * q.x + Up * q.y, 1.0);
   airTo(p, vExt, vIns); skyAt(vUp, vSide); float ground = textureLod(uField, p.xz / uExtent + 0.5, 0.0).x, mu = dot(-F, uKeyDir); vec3 hot = glowAt(p - vec3(0, w * 0.5, 0), ground) * 0.20; hot /= 1.0 + dot(hot, vec3(0.6)) / (0.018 * uEye); vUp += hot * 0.6; vSide += hot;   // firelight catches its lower side, and only so much of it
+  // by night the fires below are banked: soot thins out, and what is left takes the colour of the lit land under it rather than standing black against it
+  if (kind == 1 || kind == 2) { float nt = clamp(uNight, 0.0, 1.0) * mix(0.35, 1.0, far_); vN.w *= 1.0 - 0.88 * nt; vSide += hot * 2.0 * nt; }
   vCol = SC[kind]; vKey = uKeyCol * keyAt(p, w); vW = vec3(w, 0.51 / pow(1.49 - 1.4 * mu, 1.5), long_);
 }`;
 export const PUFF_FS = DEPTH + /* glsl */`
@@ -49,7 +52,7 @@ void main() {
 
 export class Smoke {
   constructor(list, field) {
-    this.list = list; const rows = { iA: 4, iB: 4 }, u = { uField: { value: field.tex } }; this.NEAR = 40; this.near = table(QUAD, rows, this.NEAR, PUFFS); this.far = table(QUAD, rows, 320, PUFFS / 3);
+    this.list = list; const rows = { iA: 4, iB: 4 }, u = { uField: { value: field.tex }, ...share('uNight') }; this.NEAR = 40; this.near = table(QUAD, rows, this.NEAR, PUFFS); this.far = table(QUAD, rows, 320, PUFFS / 3);
     this.fx = [mesh(this.far, fxMaterial(VS(3), PUFF_FS, u), 10, 'smoke-far'), mesh(this.near, fxMaterial(VS(1), PUFF_FS, u), 11, 'smoke')]; this.frustum = new THREE.Frustum(); this.ball = new THREE.Sphere(); this.m = new THREE.Matrix4();
   }
   update(cam, eye, now, wind, resY) {
