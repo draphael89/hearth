@@ -18,6 +18,7 @@ import { HOUSES } from './wonders/index.js';
 import { Path, LENGTH } from './film/path.js';
 import { drawWords, drawPlace } from './film/overlay.js';
 import { start } from './ui/ui.js';
+import { loadFonts } from './ui/fonts.js';
 import { Kit, instance } from './arch/kit.js';
 import { archMaterial } from './arch/materials.js';
 
@@ -58,4 +59,4 @@ const PLAIN = [{ id: 'cube', u0: 0, u1: 0.46, w: 9, d: 8, build(k) { k.mat('adob
 // For looking at ordinary houses: sets every design out in a row at Giza's level ground.  ?houses=1 or ?houses=id,id
 function houseRow(pipe, field, list, which) { const s = SITE.giza; const L = which === '1' ? list : list.filter((h) => which.split(',').includes(h.id)); L.forEach((h, i) => { const k = new Kit(i + 5); h.build(k, k.r); const o = k.finish(); console.log('house', h.id, o.tris, 'tris'); const per = Math.ceil(Math.sqrt(L.length * 2)), cx = (i % per) - (per - 1) / 2, cz = Math.floor(i / per); const c = Math.cos(s.yaw), n = Math.sin(s.yaw), lx = cx * 17, lz = 20 - cz * 18; for (const g of [o.solid, o.detail]) if (g) { instance(g, [{ x: s.x + c * lx + n * lz, y: s.h, z: s.z - n * lx + c * lz, yaw: s.yaw, birth: 0, span: 0.01, seed: 0.3, lit: 0.7 }]); const m = new THREE.Mesh(g, archMaterial()); m.frustumCulled = false; pipe.world.add(m); } }); }
 window.HEARTH_BOOT = boot();
-window.HEARTH_BOOT.then(async (app) => { window.HEARTH = app; if (!params.has('harness')) await start(app); window.READY = true; }).catch((e) => { console.error(e.stack || e); window.FAILED = String(e.stack || e); document.body.insertAdjacentHTML('beforeend', '<p style="position:fixed;inset:auto 0 45% 0;margin:0 24px;text-align:center;color:#fff6e8;font:20px Georgia,serif">This world needs WebGL 2 and a graphics card that can keep up. Try it on a computer with a recent Chrome, Edge, Safari or Firefox.</p>'); });
+window.HEARTH_BOOT.then(async (app) => { window.HEARTH = app; await loadFonts(); if (!params.has('harness')) await start(app); window.READY = true; }).catch((e) => { console.error(e.stack || e); window.FAILED = String(e.stack || e); document.body.insertAdjacentHTML('beforeend', '<p style="position:fixed;inset:auto 0 45% 0;margin:0 24px;text-align:center;color:#fff6e8;font:20px Georgia,serif">This world needs WebGL 2 and a graphics card that can keep up. Try it on a computer with a recent Chrome, Edge, Safari or Firefox.</p>'); });

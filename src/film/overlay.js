@@ -20,8 +20,16 @@ function title(c, t, len, W, H, s) {
   [...word].forEach((ch, i) => { const k = clamp(Math.max(i < 5 ? heart : 0, i > 0 ? earth : 0, all)); c.globalAlpha = out * k; c.shadowColor = `rgba(255,${120 + 40 * k},50,0.9)`; c.shadowBlur = 60 * s; c.fillStyle = '#ffe9c9'; c.fillText(ch, x, y); c.shadowBlur = 16 * s; c.fillText(ch, x, y); x += ws[i] + gap; }); c.shadowBlur = 0;
 }
 // small print: the year, and the place being made
-export function drawPlace(c, v, W, H) {
-  const t = v.t; if (t < 51 || t > 291) return; const s = H / 1080, k = env(t, 51, 291, 2, 2); let best = null; for (const p of SITES) { if (!p.r && !p.bridge) continue; const g = (v.now - (p.u - 0.004)) / 0.011; if (g < 0.15) continue; const dx = p.x - v.pos[0], dz = p.z - v.pos[2], d = Math.hypot(dx, dz); const lx = v.look[0] - v.pos[0], lz = v.look[2] - v.pos[2], L = Math.hypot(lx, lz) || 1; const cos = (dx * lx + dz * lz) / (d * L); if (cos < 0.80 || d > 620) continue; const score = cos * 2.2 - d / 520; if (!best || score > best.score) best = { p, score }; }
-  if (best && best.p !== drawPlace.now) { drawPlace.now = best.p; drawPlace.since = t; } if (t < (drawPlace.since ?? 0)) drawPlace.since = t - 2; const p = drawPlace.now; c.save(); c.textAlign = 'left'; c.shadowColor = 'rgba(0,0,0,0.7)'; c.shadowBlur = 14 * s; const x = 64 * s, y = H - 62 * s;
-  c.globalAlpha = 0.92 * k; c.fillStyle = '#fff6e8'; c.font = `500 ${Math.round(27 * s)}px "EB Garamond", Garamond, Georgia, serif`; c.fillText(yearLabel(Math.round(yearAt(v.now))), x, y); if (p) { c.globalAlpha *= smooth(0, 0.6, t - drawPlace.since); c.font = `italic 400 ${Math.round(27 * s)}px "EB Garamond", Garamond, Georgia, serif`; c.fillText(p.name, x, y - 36 * s); } c.restore();
+// Which place is named when. Worked out once for the whole film, so a name never flickers or outstays its place.
+export function planPlaces(path) {
+  const pick = (v) => { let best = null; for (const p of SITES) { if (!p.r && !p.bridge) continue; if ((v.now - (p.u - 0.004)) / 0.011 < 0.15) continue; const dx = p.x - v.pos[0], dz = p.z - v.pos[2], d = Math.hypot(dx, dz), lx = v.look[0] - v.pos[0], lz = v.look[2] - v.pos[2], L = Math.hypot(lx, lz) || 1, cos = (dx * lx + dz * lz) / (d * L); if (cos < 0.84 || d > 430 || d < 14) continue; const score = cos * cos * cos / (90 + d); if (!best || score > best.score) best = { p, score }; } return best?.p ?? null; };
+  const out = []; let cur = null; for (let t = 51; t <= 290; t += 0.25) { const p = pick(path.at(t)); if (cur && cur.p === p) cur.to = t; else { if (cur?.p) out.push(cur); cur = { p, from: t, to: t }; } } if (cur?.p) out.push(cur);
+  // forget glimpses, join a name to itself across a short gap, and let each name rest long enough to read
+  const kept = []; for (const s of out.filter((s) => s.to - s.from >= 1.25)) { const l = kept[kept.length - 1]; if (l && l.p === s.p && s.from - l.to < 3) l.to = s.to; else kept.push(s); } for (let i = 0; i < kept.length; i++) kept[i].to = Math.min(kept[i].to + 0.8, (kept[i + 1]?.from ?? 999) - 0.1); return kept.filter((s) => s.to - s.from > 1.4);
+}
+let plan = null;
+export function drawPlace(c, v, W, H, path) {
+  const t = v.t; if (t < 51 || t > 291) return; plan ||= planPlaces(path); const s = H / 1080, k = env(t, 51, 291, 2, 2), p = plan.find((q) => t >= q.from && t <= q.to); c.save(); c.textAlign = 'left'; c.shadowColor = 'rgba(0,0,0,0.8)'; c.shadowBlur = 14 * s; const x = 64 * s, y = H - 62 * s;
+  c.fillStyle = '#fff6e8'; c.globalAlpha = 0.95 * k; c.font = `500 ${Math.round(29 * s)}px "EB Garamond", Garamond, Georgia, serif`; c.fillText(yearLabel(Math.round(yearAt(v.now))), x, y); if (p) { c.globalAlpha *= env(t, p.from, p.to, 0.5, 0.5); c.font = `500 ${Math.round(33 * s)}px "EB Garamond", Garamond, Georgia, serif`; c.fillText(p.p.name, x, y - 40 * s); } c.restore();
+
 }

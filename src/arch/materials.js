@@ -83,7 +83,14 @@ void main() {
   // where the wall meets the earth
   float foot = sat((vW.y - ground) / 1.1); s.ao *= 0.60 + 0.40 * foot; s.albedo *= 0.82 + 0.18 * foot;
   // fresh from the hands that made it: every piece arrives glowing and cools
-  float heat = exp(-max(vT.x - 0.75, 0.0) * 1.9) * step(vT.x, 6.0); s.emit += vec3(1.0, 0.30, 0.055) * heat * 1.15 * (0.25 + 0.75 * smoothstep(0.2, 0.8, gnoise(vU * 1.6) + 0.5));
+  float heat = exp(-max(vT.x - 0.70, 0.0) * 2.5) * step(vT.x, 5.0);
+  if (heat > 0.003) {
+    // it cools from the outside in: a dark skin closes over the glow, and the last heat sits in the joints
+    float skin = gnoise(vU * 2.7 + vS) * 0.22 + gnoise(vU * 9.0) * 0.16 * exp(-px * 5.0) + 0.42; float open_ = smoothstep(skin - 0.34, skin + 0.40, heat);
+    vec3 hot = mix(vec3(0.55, 0.055, 0.008), mix(vec3(1.0, 0.27, 0.045), vec3(1.0, 0.56, 0.20), smoothstep(0.72, 1.0, heat)), smoothstep(0.05, 0.62, heat));
+    float face = 0.42 + 0.58 * pow(1.0 - abs(dot(n, normalize(uCamPos - vW))), 1.5); float up_ = 0.72 + 0.28 * n.y;
+    s.emit += hot * open_ * heat * face * up_ * 1.25;
+  }
   emitG(vW, s, ground);
 }`;
 let shared = null;
