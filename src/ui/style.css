@@ -19,7 +19,7 @@
 .big small{display:block;font-size:15px;opacity:.82}
 .foot{position:absolute;left:0;right:0;bottom:0;padding:90px max(28px,env(safe-area-inset-left)) max(22px,env(safe-area-inset-bottom));background:linear-gradient(to top,rgba(8,7,12,.80),rgba(8,7,12,.42) 55%,transparent)}
 .row{display:flex;align-items:flex-end;gap:26px}
-.year{min-width:230px;font:500 clamp(34px,3.6vw,52px)/1 "Cormorant Garamond","EB Garamond",serif;font-variant-numeric:lining-nums;white-space:nowrap;text-shadow:0 1px 16px rgba(0,0,0,.7)}
+.year{width:min(27vw,390px);font:500 clamp(34px,3.2vw,50px)/1 "Cormorant Garamond","EB Garamond",serif;font-variant-numeric:lining-nums;white-space:nowrap;text-shadow:0 1px 16px rgba(0,0,0,.7)}
 .age{font-size:18px;color:var(--dim);margin-bottom:4px}
 .dial{position:relative;flex:1;min-width:0}
 .ages{position:relative;height:26px;font-size:15px}
@@ -57,5 +57,5 @@
 #ui .bar button{white-space:nowrap;min-height:40px}
 .keys{position:absolute;left:28px;top:24px;color:var(--ink);font-size:16px;text-shadow:0 1px 10px rgba(0,0,0,.95);transition:opacity 1.2s;max-width:min(560px,90vw)}
 .still #ui{cursor:none}
-@media(max-width:820px){.row{flex-wrap:wrap;gap:6px 18px}.year{min-width:0;font-size:34px}.dial{order:3;flex-basis:100%}.hour{margin-left:auto;width:130px}.foot{padding:70px 18px max(14px,env(safe-area-inset-bottom))}.ages button:not(.on){visibility:hidden}.tools{gap:4px 20px}.card{top:12px;right:12px;padding:18px 20px}.card p{font-size:18px}.panel{top:12px;right:12px;bottom:220px}.keys{left:18px;top:16px}.bar{gap:14px;padding:50px 16px 16px}}
+@media(max-width:820px){.row{flex-wrap:wrap;gap:6px 18px}.year{width:auto;font-size:34px}.dial{order:3;flex-basis:100%}.hour{margin-left:auto;width:130px}.foot{padding:70px 18px max(14px,env(safe-area-inset-bottom))}.ages button:not(.on){visibility:hidden}.tools{gap:4px 20px}.card{top:12px;right:12px;padding:18px 20px}.card p{font-size:18px}.panel{top:12px;right:12px;bottom:220px}.keys{left:18px;top:16px}.bar{gap:14px;padding:50px 16px 16px}}
 @media(prefers-reduced-motion:reduce){.veil,.bar,.keys,#ui .names button{transition:none}}

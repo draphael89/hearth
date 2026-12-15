@@ -3,12 +3,12 @@ import CSS from './style.css';
 import { Rig } from './rig.js';
 import { Sound } from '../audio/sound.js';
 import { SITES } from '../world/sites.js';
-import { CHAPTERS, chapterAt, uAtYear, yearAt, yearLabel } from '../world/time.js';
+import { CHAPTERS, chapterAt, place, uAtYear, yearAt, yearLabel } from '../world/time.js';
 import { bornBefore } from '../world/births.js';
 import { shade } from '../film/path.js';
 import { PER } from '../world/lives.js';
 import { sunAt, dayHour } from '../render/light.js';
-import { clamp, lerp, smooth } from '../core/math.js';
+import { TAU, clamp, lerp, smooth } from '../core/math.js';
 
 const el = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; };
 const when = (s) => s.when || yearLabel(s.year);
@@ -41,10 +41,12 @@ export async function start(app) {
   const dial = $('input.when'), hr = $('#hr'); const setNow = (v) => { rising = false; $('.rise').textContent = 'Watch it rise'; wantNow = v; withDay(v); };
   // All of history is one day here, as in the film: moving through the years moves the sun, unless you have set your own hour.
   const toward = (h) => { const k = Math.round((h - hour) / 24) * 24; if (k) { bias += sunAt(hour).az - sunAt(hour + k).az; hour += k; } wantHour = h; };
-  const withDay = (u) => { if (hourIsMine || wantLives) return; toward(dayHour(u)); }; dial.oninput = () => { setNow(toU(+dial.value)); held = 12; }; hr.oninput = () => { wantHour = +hr.value; hour = wantHour; hoursHeld = null; hourIsMine = true; };
+  // From high up the camera goes round with the years, so that whatever is being made is in front of you. Touch the view and it is yours again.
+  let follow = false; const goRound = () => { if (rig.touched || picked) follow = false; if (!follow) return; const [x, z] = place(clamp(now, 0.03, 0.965), 0), far = smooth(250, 1650, Math.hypot(x, z)), end = smooth(0.965, 1, now), tall = innerWidth < innerHeight ? 1.5 : 1; let yaw = Math.atan2(x, z) + 0.30; yaw += Math.round((rig.to.yaw - yaw) / TAU) * TAU; rig.trip = null; rig.to.yaw = yaw; rig.to.x = lerp(x * 0.42, -60, end); rig.to.z = lerp(z * 0.42, 60, end); rig.to.dist = lerp(lerp(1450, 3000, far), 3700, end) * tall; rig.to.pitch = lerp(lerp(25, 17, far), 14.4, end); if (!hourIsMine) bias = 0.622 - rig.at.yaw; };
+  const withDay = (u) => { if (hourIsMine || wantLives) return; toward(dayHour(u)); }; dial.oninput = () => { follow = rig.to.dist > 1300; rig.touched = false; setNow(toU(+dial.value)); held = 12; }; hr.oninput = () => { wantHour = +hr.value; hour = wantHour; hoursHeld = null; hourIsMine = true; };
   // the hour that lights a place best from where its card looks at it, unless you have set your own
   const kindHour = (c) => { const cam = Math.atan2(c.pos[2] - c.look[2], c.pos[0] - c.look[0]); let best = 15, top = -1e9; for (let h = 7.5; h <= 16.8; h += 0.25) { const s = sunAt(h), r = Math.abs(Math.atan2(Math.sin(s.az - cam), Math.cos(s.az - cam))); const v = -Math.abs(r - 1.0) - Math.abs(s.el - 24) / 50 - 1.6 * shade(app.field, c.pos, c.look, s.el, s.az); if (v > top) { top = v; best = h; } } return best; };
-  $('.rise').onclick = () => { if (rising) { setNow(now); return; } rising = true; picked = null; show('.card', false); if (wantNow > 0.97) { now = wantNow = 0.002; } $('.rise').textContent = 'Stop'; if (rig.to.dist < 1500) rig.fly({ x: 60, z: 120, y: 0, pitch: 27, dist: 3600 }); };
+  $('.rise').onclick = () => { if (rising) { setNow(now); return; } rising = true; picked = null; follow = true; rig.touched = false; show('.card', false); if (wantNow > 0.97) { now = wantNow = 0.002; } $('.rise').textContent = 'Stop'; };
 
   // ---- cards and lists
   const show = (s, on) => { $(s).hidden = !on; }; const home = () => innerWidth < innerHeight ? 5600 : 3700; const solo = (s) => { if (s) show('.keys', false); for (const q of ['.card', '.list-panel', '.born-panel']) show(q, q === s); };
@@ -89,7 +91,7 @@ export async function start(app) {
     }
     if (mode !== 'film') {
       app.calm(); G.uTime.value += dt; if (rising) { wantNow = now = Math.min(1, now + dt / 75); withDay(now); if (now >= 1) setNow(1); } else { const g = wantNow - now; now += Math.sign(g) * Math.min(Math.abs(g), dt * Math.max(0.03, Math.abs(g) * 2.2)); } hour += (wantHour - hour) * (1 - Math.exp(-dt * 1.6)); lives += (wantLives - lives) * (1 - Math.exp(-dt * 1.8));
-      if (mode === 'title') { sway += matchMedia('(prefers-reduced-motion:reduce)').matches ? 0 : dt; rig.at.yaw = rig.to.yaw = 0.622 + 0.20 * Math.sin(sway * 0.05); } const v = rig.step(dt); if (mode === 'title') v.look[1] -= 330; const s = sunAt(hour); bias *= Math.exp(-dt * 0.10); s.az += bias; const far = smooth(1400, 3200, rig.at.dist); if (!(shadeTick++ % 12)) dimTo = shade(app.field, v.pos, v.look, s.el, s.az); dim += (dimTo - dim) * (1 - Math.exp(-dt * 1.3)); app.setView({ ...v, now, el: s.el, az: s.az, lives, rise: 0, light: { ev: 1 + 0.75 * dim * smooth(2600, 900, rig.at.dist) + 0.44 * far * smooth(14, 6, s.el) * smooth(-2, 2, s.el), haze: 1 - 0.7 * far, gold: 1 + 0.35 * far, fill: 1 + 0.8 * far } }); app.live(); names(v); if (!(shadeTick % 15)) sound.ambience(mode === 'explore' ? hear(v, s.el, rig.at.dist) : {});
+      if (mode === 'title') { sway += matchMedia('(prefers-reduced-motion:reduce)').matches ? 0 : dt; rig.at.yaw = rig.to.yaw = 0.622 + 0.20 * Math.sin(sway * 0.05); } if (mode === 'explore') goRound(); const v = rig.step(dt); if (mode === 'title') v.look[1] -= 330; const s = sunAt(hour); bias *= Math.exp(-dt * 0.10); s.az += bias; const far = smooth(1400, 3200, rig.at.dist); if (!(shadeTick++ % 12)) dimTo = shade(app.field, v.pos, v.look, s.el, s.az); dim += (dimTo - dim) * (1 - Math.exp(-dt * 1.3)); app.setView({ ...v, now, el: s.el, az: s.az, lives, rise: 0, light: { ev: 1 + 0.75 * dim * smooth(2600, 900, rig.at.dist) + 0.44 * far * smooth(14, 6, s.el) * smooth(-2, 2, s.el) + far * (1.5 * smooth(1.5, -1.5, s.el) * smooth(-8, -3.5, s.el) + 0.45 * smooth(-6, -10, s.el)), haze: 1 - 0.7 * far, gold: 1 + 0.35 * far, fill: 1 + 0.8 * far } }); app.live(); names(v); if (!(shadeTick % 15)) sound.ambience(mode === 'explore' ? hear(v, s.el, rig.at.dist) : {});
       if (mode === 'explore') { if (held > 0) held--; else dial.value = fromU(now); dial.style.setProperty('--p', `${(dial.value / N) * 100}%`); { const h = ((hour % 24) + 24) % 24; hr.value = h; hr.style.setProperty('--p', `${(h / 24) * 100}%`); } const c = chapterAt(now); $('.year').textContent = now >= 0.969 ? (now > 0.985 ? 'Not yet written' : 'Now') : yearLabel(Math.round(yearAt(now))); $('.age').textContent = c.name; [...ages.children].forEach((b, i) => b.classList.toggle('on', CHAPTERS[i] === c)); if (you) { const p = app.project(you.x, you.y, you.z); show('.you', !!p); if (p) $('.you').style.transform = `translate(${p.x}px,${p.y}px)`; } }
     }
     requestAnimationFrame(frame);
