@@ -42,7 +42,8 @@ vec4 cell(vec2 p) {
   }
   return vec4(d1, d2, hash22(id + 31.0));
 }
-float ign(vec2 px, float frame) { px += 5.588238 * mod(frame, 64.0); return fract(52.9829189 * fract(dot(px, vec2(0.06711056, 0.00583715)))); }
+// even over a neighbourhood, and stepped by the golden ratio so that it is also even over time at every pixel
+float ign(vec2 px, float frame) { return fract(52.9829189 * fract(dot(px, vec2(0.06711056, 0.00583715))) + mod(frame, 1024.0) * 0.61803399); }
 #endif
 `;
 export const FSV = /* glsl */`
