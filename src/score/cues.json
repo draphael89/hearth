@@ -1,0 +1,706 @@
+{
+ "total": 330,
+ "sampleRate": 48000,
+ "sections": [
+  {
+   "id": "prologue",
+   "start": 0,
+   "end": 22,
+   "key": "D"
+  },
+  {
+   "id": "fire",
+   "start": 22,
+   "end": 50,
+   "key": "D"
+  },
+  {
+   "id": "walk",
+   "start": 50,
+   "end": 74,
+   "key": "G"
+  },
+  {
+   "id": "seed",
+   "start": 74,
+   "end": 98,
+   "key": "C"
+  },
+  {
+   "id": "rivers",
+   "start": 98,
+   "end": 130,
+   "key": "F"
+  },
+  {
+   "id": "marble",
+   "start": 130,
+   "end": 160,
+   "key": "Bb"
+  },
+  {
+   "id": "faith",
+   "start": 160,
+   "end": 192,
+   "key": "Eb"
+  },
+  {
+   "id": "oceans",
+   "start": 192,
+   "end": 222,
+   "key": "Ab"
+  },
+  {
+   "id": "engine",
+   "start": 222,
+   "end": 244,
+   "key": "Db"
+  },
+  {
+   "id": "storm",
+   "start": 244,
+   "end": 266,
+   "key": "F#"
+  },
+  {
+   "id": "electric",
+   "start": 266,
+   "end": 294,
+   "key": "B, E, A"
+  },
+  {
+   "id": "everyone",
+   "start": 294,
+   "end": 318,
+   "key": "D"
+  },
+  {
+   "id": "unbuilt",
+   "start": 318,
+   "end": 330,
+   "key": "D"
+  }
+ ],
+ "marks": {
+  "fluteInhale": 23.75,
+  "firstNote": 24.5,
+  "firstLeap": 26,
+  "shadow": 215.5,
+  "cut": 252,
+  "bell1": 256,
+  "bell2": 261,
+  "pianoNote": 266,
+  "pulse": 268,
+  "rocket": 280,
+  "heldBreath": 282,
+  "buildUp": 284,
+  "lift": 294,
+  "release": 296,
+  "releaseEnd": 312,
+  "lastFlute": 317,
+  "lastLeap": 318.05,
+  "answer": 321.2,
+  "home": 327.5,
+  "lastCrackle": 329.45
+ },
+ "accents": [
+  {
+   "t": 24.5,
+   "what": "the flute begins"
+  },
+  {
+   "t": 26,
+   "what": "the first leap"
+  },
+  {
+   "t": 50,
+   "what": "walk: downbeat"
+  },
+  {
+   "t": 74,
+   "what": "seed: downbeat"
+  },
+  {
+   "t": 98,
+   "what": "rivers: downbeat"
+  },
+  {
+   "t": 130,
+   "what": "marble: downbeat"
+  },
+  {
+   "t": 160,
+   "what": "faith: downbeat"
+  },
+  {
+   "t": 192,
+   "what": "oceans: downbeat"
+  },
+  {
+   "t": 215.5,
+   "what": "the shadow falls"
+  },
+  {
+   "t": 222,
+   "what": "engine: first piston"
+  },
+  {
+   "t": 229.579,
+   "what": "engine: the tune enters"
+  },
+  {
+   "t": 237.693,
+   "what": "engine: the brass enter"
+  },
+  {
+   "t": 244,
+   "what": "storm: downbeat"
+  },
+  {
+   "t": 252,
+   "what": "everything stops"
+  },
+  {
+   "t": 256,
+   "what": "bell"
+  },
+  {
+   "t": 261,
+   "what": "bell, softer"
+  },
+  {
+   "t": 266,
+   "what": "one piano note"
+  },
+  {
+   "t": 268,
+   "what": "the pulse starts"
+  },
+  {
+   "t": 270,
+   "what": "electric: the tune enters"
+  },
+  {
+   "t": 280,
+   "what": "the engines light"
+  },
+  {
+   "t": 282,
+   "what": "held breath"
+  },
+  {
+   "t": 284,
+   "what": "the climb"
+  },
+  {
+   "t": 294,
+   "what": "the lift"
+  },
+  {
+   "t": 296,
+   "what": "THE RELEASE"
+  },
+  {
+   "t": 297,
+   "what": "the leap, sung by everyone"
+  },
+  {
+   "t": 307,
+   "what": "the top of the tune"
+  },
+  {
+   "t": 310,
+   "what": "home"
+  },
+  {
+   "t": 312,
+   "what": "the lights begin to leave"
+  },
+  {
+   "t": 317,
+   "what": "the flute alone again"
+  },
+  {
+   "t": 318.05,
+   "what": "the leap, unbroken"
+  },
+  {
+   "t": 321.2,
+   "what": "someone answers"
+  },
+  {
+   "t": 327.5,
+   "what": "both are home: an open fifth"
+  },
+  {
+   "t": 329.45,
+   "what": "the last sound: the fire"
+  }
+ ],
+ "leaps": {
+  "fire": 26,
+  "walk": 56,
+  "seed": 75.5,
+  "rivers": 104.667,
+  "marble": 131.25,
+  "faith": 162,
+  "oceans": 193.15,
+  "shadow": 216.95,
+  "engine": 230.708,
+  "electric": 271,
+  "everyone": 297,
+  "unbuilt": 318.05
+ },
+ "tempo": [
+  {
+   "t": 24.5,
+   "bpm": 80,
+   "beatsPerBar": 4,
+   "section": "fire"
+  },
+  {
+   "t": 50,
+   "bpm": 100,
+   "beatsPerBar": 4,
+   "section": "walk"
+  },
+  {
+   "t": 74,
+   "bpm": 80,
+   "beatsPerBar": 4,
+   "section": "seed"
+  },
+  {
+   "t": 98,
+   "bpm": 90,
+   "beatsPerBar": 4,
+   "section": "rivers"
+  },
+  {
+   "t": 130,
+   "bpm": 96,
+   "beatsPerBar": 4,
+   "section": "marble"
+  },
+  {
+   "t": 160,
+   "bpm": 60,
+   "beatsPerBar": 4,
+   "section": "faith"
+  },
+  {
+   "t": 192,
+   "bpm": 156.522,
+   "beatsPerBar": 6,
+   "section": "oceans"
+  },
+  {
+   "t": 215.5,
+   "bpm": 82.759,
+   "beatsPerBar": 4,
+   "section": "shadow"
+  },
+  {
+   "t": 222,
+   "bpm": 86.569,
+   "beatsPerBar": 4,
+   "section": "engine"
+  },
+  {
+   "t": 224.687,
+   "bpm": 92.199,
+   "beatsPerBar": 4,
+   "section": "engine"
+  },
+  {
+   "t": 227.21,
+   "bpm": 98.196,
+   "beatsPerBar": 4,
+   "section": "engine"
+  },
+  {
+   "t": 229.579,
+   "bpm": 104.583,
+   "beatsPerBar": 4,
+   "section": "engine"
+  },
+  {
+   "t": 231.803,
+   "bpm": 111.385,
+   "beatsPerBar": 4,
+   "section": "engine"
+  },
+  {
+   "t": 233.891,
+   "bpm": 118.629,
+   "beatsPerBar": 4,
+   "section": "engine"
+  },
+  {
+   "t": 235.852,
+   "bpm": 126.345,
+   "beatsPerBar": 4,
+   "section": "engine"
+  },
+  {
+   "t": 237.693,
+   "bpm": 134.563,
+   "beatsPerBar": 4,
+   "section": "engine"
+  },
+  {
+   "t": 239.422,
+   "bpm": 143.315,
+   "beatsPerBar": 4,
+   "section": "engine"
+  },
+  {
+   "t": 241.045,
+   "bpm": 152.636,
+   "beatsPerBar": 4,
+   "section": "engine"
+  },
+  {
+   "t": 242.569,
+   "bpm": 162.564,
+   "beatsPerBar": 4,
+   "section": "engine"
+  },
+  {
+   "t": 244,
+   "bpm": 150,
+   "beatsPerBar": 4,
+   "section": "storm"
+  },
+  {
+   "t": 266,
+   "bpm": 120,
+   "beatsPerBar": 4,
+   "section": "electric"
+  },
+  {
+   "t": 296,
+   "bpm": 120,
+   "beatsPerBar": 4,
+   "section": "everyone"
+  },
+  {
+   "t": 317,
+   "bpm": 114.286,
+   "beatsPerBar": 4,
+   "section": "unbuilt"
+  }
+ ],
+ "grids": {
+  "fire": {
+   "start": 24.5,
+   "end": 48.5,
+   "beatsPerBar": 4,
+   "tuneStartsAtBar": 0,
+   "bpm": 80,
+   "downbeats": [
+    24.5,
+    27.5,
+    30.5,
+    33.5,
+    36.5,
+    39.5,
+    42.5,
+    45.5
+   ]
+  },
+  "walk": {
+   "start": 50,
+   "end": 74,
+   "beatsPerBar": 4,
+   "tuneStartsAtBar": 2,
+   "bpm": 100,
+   "downbeats": [
+    50,
+    52.4,
+    54.8,
+    57.2,
+    59.6,
+    62,
+    64.4,
+    66.8,
+    69.2,
+    71.6
+   ]
+  },
+  "seed": {
+   "start": 74,
+   "end": 98,
+   "beatsPerBar": 4,
+   "tuneStartsAtBar": 0,
+   "bpm": 80,
+   "downbeats": [
+    74,
+    77,
+    80,
+    83,
+    86,
+    89,
+    92,
+    95
+   ]
+  },
+  "rivers": {
+   "start": 98,
+   "end": 130,
+   "beatsPerBar": 4,
+   "tuneStartsAtBar": 2,
+   "bpm": 90,
+   "downbeats": [
+    98,
+    100.667,
+    103.333,
+    106,
+    108.667,
+    111.333,
+    114,
+    116.667,
+    119.333,
+    122,
+    124.667,
+    127.333
+   ]
+  },
+  "marble": {
+   "start": 130,
+   "end": 160,
+   "beatsPerBar": 4,
+   "tuneStartsAtBar": 0,
+   "bpm": 96,
+   "downbeats": [
+    130,
+    132.5,
+    135,
+    137.5,
+    140,
+    142.5,
+    145,
+    147.5,
+    150,
+    152.5,
+    155,
+    157.5
+   ]
+  },
+  "faith": {
+   "start": 160,
+   "end": 192,
+   "beatsPerBar": 4,
+   "tuneStartsAtBar": 0,
+   "bpm": 60,
+   "downbeats": [
+    160,
+    164,
+    168,
+    172,
+    176,
+    180,
+    184,
+    188
+   ]
+  },
+  "oceans": {
+   "start": 192,
+   "end": 215,
+   "beatsPerBar": 6,
+   "tuneStartsAtBar": 0,
+   "bpm": 156.522,
+   "downbeats": [
+    192,
+    194.3,
+    196.6,
+    198.9,
+    201.2,
+    203.5,
+    205.8,
+    208.1,
+    210.4,
+    212.7
+   ]
+  },
+  "shadow": {
+   "start": 215.5,
+   "end": 221.3,
+   "beatsPerBar": 4,
+   "tuneStartsAtBar": 0,
+   "bpm": 82.759,
+   "downbeats": [
+    215.5,
+    218.4
+   ]
+  },
+  "engine": {
+   "start": 222,
+   "end": 244,
+   "beatsPerBar": 4,
+   "tuneStartsAtBar": 3,
+   "bpm": [
+    86.569,
+    173.083
+   ],
+   "downbeats": [
+    222,
+    224.687,
+    227.21,
+    229.579,
+    231.803,
+    233.891,
+    235.852,
+    237.693,
+    239.422,
+    241.045,
+    242.569
+   ]
+  },
+  "storm": {
+   "start": 244,
+   "end": 252,
+   "beatsPerBar": 4,
+   "tuneStartsAtBar": 0,
+   "bpm": 150,
+   "downbeats": [
+    244,
+    245.6,
+    247.2,
+    248.8,
+    250.4
+   ]
+  },
+  "electric": {
+   "start": 266,
+   "end": 296,
+   "beatsPerBar": 4,
+   "tuneStartsAtBar": 2,
+   "bpm": 120,
+   "downbeats": [
+    266,
+    268,
+    270,
+    272,
+    274,
+    276,
+    278,
+    280,
+    282,
+    284,
+    286,
+    288,
+    290,
+    292,
+    294
+   ]
+  },
+  "everyone": {
+   "start": 296,
+   "end": 312,
+   "beatsPerBar": 4,
+   "tuneStartsAtBar": 0,
+   "bpm": 120,
+   "downbeats": [
+    296,
+    298,
+    300,
+    302,
+    304,
+    306,
+    308,
+    310
+   ]
+  },
+  "unbuilt": {
+   "start": 317,
+   "end": 329.6,
+   "beatsPerBar": 4,
+   "tuneStartsAtBar": 0,
+   "bpm": 114.286,
+   "downbeats": [
+    317,
+    319.1,
+    321.2,
+    323.3,
+    325.4,
+    327.5
+   ]
+  }
+ },
+ "tune": {
+  "key": "D",
+  "notes": "A3:1 D4:1 B4:2 | A4:1.5 F#4:.5 E4:2 | A3:1 D4:1 A4:2 | F#4:1.5 E4:.5 B3:2 | D4:1 E4:1 F#4:2 | A4:1 B4:1 D5:2 | B4:1.5 A4:.5 F#4:1 E4:1 | D4:4"
+ },
+ "files": {
+  "wav": "film.wav",
+  "aac": "film.m4a"
+ },
+ "loops": {
+  "note": "All loops: set source.loop = true AND loopStart and loopEnd (seconds) from here. The files hold 0.2 s of the circle at both ends, so looping a whole file is not seamless.",
+  "explore": {
+   "file": "explore.m4a",
+   "seconds": 150,
+   "loopStart": 0.111646,
+   "loopEnd": 150.111646,
+   "bpm": 48,
+   "barSeconds": 5
+  },
+  "ambience": {
+   "fire": {
+    "file": "amb-fire.m4a",
+    "seconds": 12,
+    "loopStart": 0.308271,
+    "loopEnd": 12.308271
+   },
+   "wind": {
+    "file": "amb-wind.m4a",
+    "seconds": 13.5,
+    "loopStart": 0.257771,
+    "loopEnd": 13.757771
+   },
+   "river": {
+    "file": "amb-river.m4a",
+    "seconds": 10,
+    "loopStart": 0.308833,
+    "loopEnd": 10.308833
+   },
+   "sea": {
+    "file": "amb-sea.m4a",
+    "seconds": 13.5,
+    "loopStart": 0.32675,
+    "loopEnd": 13.82675
+   },
+   "birds": {
+    "file": "amb-birds.m4a",
+    "seconds": 13.5,
+    "loopStart": 0.057208,
+    "loopEnd": 13.557208
+   },
+   "insects": {
+    "file": "amb-insects.m4a",
+    "seconds": 12,
+    "loopStart": 0.091854,
+    "loopEnd": 12.091854
+   },
+   "market": {
+    "file": "amb-market.m4a",
+    "seconds": 12,
+    "loopStart": 0.315188,
+    "loopEnd": 12.315188
+   },
+   "mill": {
+    "file": "amb-mill.m4a",
+    "seconds": 12,
+    "loopStart": 0.194979,
+    "loopEnd": 12.194979
+   },
+   "traffic": {
+    "file": "amb-traffic.m4a",
+    "seconds": 13,
+    "loopStart": 0.31325,
+    "loopEnd": 13.31325
+   }
+  }
+ }
+}
