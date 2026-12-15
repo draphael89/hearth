@@ -7,7 +7,7 @@ import { clamp, lerp, smooth } from '../core/math.js';
 const key = (x, pts) => { for (let i = 1; i < pts.length; i++) if (x <= pts[i][0]) { const a = pts[i - 1], b = pts[i], t = smooth(0, 1, (x - a[0]) / (b[0] - a[0])); return lerp(a[1], b[1], clamp(t)); } return pts[pts.length - 1][1]; };
 // elevation (deg) -> exposure
 const EXPOSURE = [[-18, 4.2], [-10, 3.3], [-5, 1.8], [-2, 1.0], [1, 0.70], [5, 0.53], [14, 0.39], [30, 0.29], [70, 0.25]];
-export const HEADING = 2.35;   // compass bearing of sunrise, radians
+export const HEADING = 1.69;   // compass bearing of sunrise, radians
 // hour 0..24 -> sun. Noon is kept low enough to model form; the sun swings round the disc during the day.
 export function sunAt(hour) { const a = ((hour - 6) / 12) * Math.PI, el = Math.sin(a) * 52, az = HEADING + ((hour - 6) / 12) * Math.PI * 0.92; return { el, az }; }
 export function setLight(el, az, opt = {}) {
