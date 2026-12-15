@@ -40,11 +40,11 @@ void main() {
   // cliffs are textured from the side, so that rock is not smeared down them
   float cragK = smoothstep(0.10, 0.30, slope), cr = 1.8; if (cragK > 0.0) { vec2 sw = vec2(abs(L.x), abs(L.y)) / max(steep, 1e-3); sw = pow(sw, vec2(5.0)); sw /= sw.x + sw.y; vec3 a0 = sw.x > 0.02 ? crag(vW.zy + 70.0, px) : vec3(0), a1 = sw.y > 0.02 ? crag(vW.xy, px) : vec3(0); cr = a0.x * sw.x + a1.x * sw.y; vec3 g = vec3(a1.y * sw.y, a0.z * sw.x + a1.z * sw.y, a0.y * sw.x); g *= min(1.0, 1.6 / max(length(g), 1e-3)); n = normalize(n - (g - n * dot(g, n)) * cragK * 0.75); }
   float n1 = fbm(p / 64.0, 4), n2 = fbm(p / 11.0 + 5.0, 3) * exp(-px * 0.5), n3 = gnoise(p * 1.7) * exp(-px * 3.0), n4 = fbm(p / 310.0 + 31.0, 3);
-  vec3 grass = PICK(C_GRASS, ci), dry = PICK(C_DRY, ci), soil = PICK(C_SOIL, ci), rock = PICK(C_ROCK, ci);
+  vec3 grass = PICK(C_GRASS, ci), dry = PICK(C_DRY, ci), soil = PICK(C_SOIL, ci), rock = PICK(C_ROCK, ci); grass *= vec3(1.30, 1.26, 1.15); dry *= 1.16;
   // --- wild land
   vec3 c = mix(grass, dry, smoothstep(-0.16, 0.30, n1 + n4 * 0.7 + 0.35 * n2)); c = mix(c, soil, smoothstep(0.20, 0.46, n2 * 0.8 + n1 * 0.55 - 0.02) * 0.6); { float tuft = gnoise(p * 0.62 + 2.0 * n2); c *= 1.0 + 0.30 * n2 + 0.22 * n3 + 0.16 * tuft * exp(-px * 1.6) + 0.16 * gnoise(p * 5.3) * exp(-px * 9.0); c = mix(c, c * vec3(1.25, 1.08, 0.72), smoothstep(0.1, 0.6, tuft) * 0.35 * exp(-px * 1.2)); } c = mix(c, c * vec3(0.46, 0.56, 0.46), M.g * 0.72);
   // the river's green: life follows water
-  float near = exp(-pow(abs(d) / 92.0, 2.0)); vec3 lush = mix(vec3(0.088, 0.155, 0.030), vec3(0.16, 0.24, 0.05), sat(n2 + 0.5)); float sandA = PICK(L_SAND, ci);
+  float near = exp(-pow(abs(d) / 92.0, 2.0)); vec3 lush = mix(vec3(0.088, 0.155, 0.030), vec3(0.16, 0.24, 0.05), sat(n2 + 0.5)) * 1.22; float sandA = PICK(L_SAND, ci);
   vec3 dune = vec3(0.62, 0.465, 0.285) * (1.0 + 0.12 * n1); float rip = sin((p.x * 0.8 + p.y * 0.5) * 2.4 + 5.0 * gnoise(p / 9.0)) * exp(-px * 4.0); dune *= 1.0 + 0.05 * rip; float desert = sat(sandA * 1.5 - near * 1.5 - 0.1 + 0.3 * n1) * step(0.0, u); c = mix(c, dune, smoothstep(0.3, 0.62, desert)); c = mix(c, lush, near * (0.30 + 0.62 * sandA) * step(0.0, u));
   // rock, scree, snow
   float rk = smoothstep(0.17, 0.33, slope + 0.10 * n2 + 0.05 * n1 + 0.035 * (cr - 1.8)); float str = beds(h, p, px); vec3 rc = rock * (0.84 + 0.34 * str) * mix(vec3(1.0), vec3(1.07, 0.98, 0.90), sat(str * 1.5)) * (0.80 + 0.55 * sat(dt0 * 0.24 + 0.28)); rc *= 0.62 + 0.62 * sat(cr * 0.26); rc = mix(rc, rc * vec3(0.72, 0.82, 0.58), smoothstep(0.0, 0.35, n1) * 0.5); c = mix(c, rc, rk);
