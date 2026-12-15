@@ -89,7 +89,7 @@ void main() {
     float skin = gnoise(vU * 2.7 + vS) * 0.22 + gnoise(vU * 9.0) * 0.16 * exp(-px * 5.0) + 0.42; float open_ = smoothstep(skin - 0.34, skin + 0.40, heat);
     vec3 hot = mix(vec3(0.55, 0.055, 0.008), mix(vec3(1.0, 0.27, 0.045), vec3(1.0, 0.56, 0.20), smoothstep(0.72, 1.0, heat)), smoothstep(0.05, 0.62, heat));
     float face = 0.42 + 0.58 * pow(1.0 - abs(dot(n, normalize(uCamPos - vW))), 1.5); float up_ = 0.72 + 0.28 * n.y;
-    s.emit += hot * open_ * heat * face * up_ * 1.25;
+    s.emit += hot * open_ * heat * face * up_ * mix(1.25, 0.26, uNight);
   }
   emitG(vW, s, ground);
 }`;

@@ -32,7 +32,7 @@ export async function boot() {
   const towns = params.get('towns') === '0' ? null : new Towns(field, HOUSES.length ? HOUSES : PLAIN); if (towns) { pipe.world.add(towns.group); G.uPaint.value = towns.paint; }
   const lights = new Lights(renderer, [...wonders.lamps, ...(towns?.lamps || []), ...wonders.fires.map((f) => ({ ...f, power: 2.2 * Math.sqrt(f.size), color: 'fire' }))]); pipe.fx.add(lights.points);
   const lives = params.get('lives') === '0' ? null : new Lives(field, params.get('q') === 'low' ? 0.35 : 1); if (lives) pipe.fx.add(lives.points);
-  const life = new Life({ field, G, SITES, wonders, towns, occupied: towns?.occupied, place, quality: params.get('q') || 'high' }, pipe, params.get('life')?.split(','));
+  const life = new Life({ field, G, SITES, wonders, towns, occupied: towns?.occupied, blocked: (x, z, top) => path.blocked(x, z, top), place, quality: params.get('q') || 'high' }, pipe, params.get('life')?.split(','));
   if (params.has('houses')) houseRow(pipe, field, HOUSES, params.get('houses'));
   const eye = new THREE.Vector3(); pipe.onPass = (kind, cam, i, rad) => { G.uPass.value = kind === 'shadow' ? 1 : 0; terrain.select(cam, pipe.cam.position, kind); wonders.select(cam, pipe.cam.position, kind, G.uNow.value, rad); life.select(cam, pipe.cam.position, kind, G.uNow.value, rad); towns?.select(cam, pipe.cam.position, kind, G.uNow.value, rad); };
   const path = new Path(field);
