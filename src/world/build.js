@@ -1,6 +1,6 @@
 // Turns sites into meshes, and hands every lamp, fire and chimney to the systems that light them.
 import * as THREE from 'three';
-import { Kit, instance } from '../arch/kit.js';
+import { Kit, instance, lodCount } from '../arch/kit.js';
 import { archMaterial } from '../arch/materials.js';
 import { SITES } from './sites.js';
 import { BUILDERS } from '../wonders/index.js';
@@ -23,5 +23,5 @@ export class Wonders {
     }
     this.frustum = new THREE.Frustum(); this.sphere = new THREE.Sphere();
   }
-  select(cam, eye, pass, now, shadowRadius) { this.frustum.setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); for (const i of this.items) { this.sphere.center.copy(i.c); this.sphere.radius = i.r; const d = eye.distanceTo(i.c) - i.r; i.mesh.visible = now > i.birth && this.frustum.intersectsSphere(this.sphere) && (!i.fine || (d < 520 && !(pass === 'shadow' && shadowRadius > 400))); } }
+  select(cam, eye, pass, now, shadowRadius) { this.frustum.setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); for (const i of this.items) { this.sphere.center.copy(i.c); this.sphere.radius = i.r; const d = eye.distanceTo(i.c) - i.r; i.mesh.visible = now > i.birth && this.frustum.intersectsSphere(this.sphere) && (!i.fine || (d < 900 && !(pass === 'shadow' && shadowRadius > 400))); if (i.mesh.visible) i.mesh.geometry.setDrawRange(0, lodCount(i.mesh.geometry, Math.max(d * 0.0016, pass === 'shadow' ? shadowRadius * 0.0016 : 0))); } }
 }
