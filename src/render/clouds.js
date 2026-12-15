@@ -43,8 +43,8 @@ vec2 cloudTop(vec2 p) {
 float cloudDensity(vec3 p, vec2 top, float lod, bool fine) {
   float s = top.x - p.y; if (s <= 0.0 || p.y <= CB) return 0.0;
   vec3 q = p + uCloudDrift; vec4 n = textureLod(uBody, q / 1500.0, lod); float er = n.g * 0.60 + n.b * 0.40;
-  if (fine) { vec3 f = textureLod(uDetail, q / 330.0 + n.gbr * 0.10, max(lod - 0.5, 0.0)).rgb; er = er * 0.66 + (f.r * 0.6 + f.g * 0.4) * 0.34; }
-  float d = s / 165.0 - (1.0 - er) * 1.55 + 0.12; return smoothstep(0.0, 0.42, d) * smoothstep(CB, CB + 190.0, p.y);
+  if (fine) { vec3 f = textureLod(uDetail, q / 330.0 + n.gbr * 0.10, max(lod - 0.5, 0.0)).rgb; er = er * 0.66 + (f.r * 0.6 + f.g * 0.4) * 0.34; float nr = 1.0 - sat(lod * 0.8); if (nr > 0.0) { vec3 c = textureLod(uDetail, q / 118.0 + f.gbr * 0.12, 0.0).rgb; er += (c.r * 0.6 + c.g * 0.4 - 0.5) * 0.26 * nr; } }
+  float d = s / 165.0 - (1.0 - er) * 1.55 + 0.12; return smoothstep(0.0, mix(0.22, 0.42, sat(lod)), d) * smoothstep(CB, CB + 190.0, p.y);
 }
 // Shadow of the disc on the clouds below it.
 float discShade(vec3 p, vec3 key) { if (key.y < 0.01) return 1.0; float t = (-60.0 - p.y) / key.y; if (t <= 0.0) return 1.0; float r = length(p.xz + key.xz * t); float soft = 40.0 + t * 0.10; return smoothstep(1985.0 - soft, 1985.0 + soft, r) * 0.93 + 0.07; }
@@ -69,7 +69,7 @@ void main() {
     float jit = ign(gl_FragCoord.xy, uFrame); float t = t0, dt = max(16.0, t * 0.011); t += dt * jit; float sig = 0.030;
     for (int i = 0; i < uSteps; i++) {
       if (t >= t1 || thr < 0.012) break;
-      vec3 p = ro + rd * t; vec2 top = cloudTop(p.xz); dt = max(16.0, t * 0.0105);
+      vec3 p = ro + rd * t; vec2 top = cloudTop(p.xz); dt = max(9.0, t * 0.0088);
       if (p.y > top.x) { float fall = rd.y < 0.0 ? (p.y - top.x) / -rd.y * 0.62 : 260.0; t += clamp(fall, dt, dt * 14.0); continue; }
       float lod = clamp(log2(max(t, 1.0) / 2200.0), 0.0, 4.0), d = cloudDensity(p, top, lod, t < 16000.0);
       if (d > 0.002) {

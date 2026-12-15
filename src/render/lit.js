@@ -12,7 +12,7 @@ void emitG(vec3 wp, Surf s, float ground) { vec3 d, a; shade(wp, s, ground, d, a
 `;
 export const LIT = MEDIUM + SKYVIEW + /* glsl */`
 uniform sampler2DShadow uShadow; uniform mat4 uShadowMat[4]; uniform vec4 uShadowSize; uniform float uShadowOn;
-uniform sampler2D uAmbient, uGlow; uniform vec3 uKeyDir, uKeyCol, uNightSky, uCamPos; uniform float uSunE, uGlowAmt, uExtent, uFrame, uTime, uNow, uNight;
+uniform sampler2D uAmbient, uGlow; uniform vec3 uKeyDir, uKeyCol, uNightSky, uCamPos; uniform float uSunE, uGlowAmt, uExtent, uFrame, uTime, uNow, uNight, uFill;
 uniform vec4 uFires[8]; uniform vec3 uFireCol[8];
 const vec2 PD[8] = vec2[8](vec2(-0.326, -0.406), vec2(-0.840, -0.074), vec2(-0.696, 0.457), vec2(-0.203, 0.621), vec2(0.962, -0.195), vec2(0.473, -0.480), vec2(0.519, 0.767), vec2(0.185, -0.893));
 float shadowAt(vec3 wp, vec3 n) {
@@ -43,8 +43,8 @@ void shade(vec3 wp, Surf s, float ground, out vec3 direct, out vec3 ambient) {
   direct += min(D * 0.25 / max(0.1, vh * vh * (s.rough + 0.5)), 60.0) * F * uKeyCol * max(nl, 0.0) * sh;
   for (int i = 0; i < 8; i++) { vec4 f = uFires[i]; if (f.w <= 0.0) continue; vec3 L = f.xyz - wp; float d2 = dot(L, L); if (d2 > f.w * f.w) continue; vec3 l = L / sqrt(d2 + 1e-4); float w = 1.0 - d2 / (f.w * f.w); direct += dif / PI * uFireCol[i] * max(dot(s.n, l) * 0.8 + 0.2, 0.0) / (d2 + 1.2) * w * w; }
   direct += dif / PI * townGlow(wp, s.n, ground) + s.emit;
-  ambient = dif / PI * (skyLight(s.n) * mix(1.62, 1.28, uNight) + uKeyCol * max(uKeyDir.y, 0.0) * vec3(0.070, 0.064, 0.050) * (1.0 - 0.6 * s.n.y)) * s.ao;
+  ambient = dif / PI * (skyLight(s.n) * mix(1.62, 1.28, uNight) * uFill + uKeyCol * max(uKeyDir.y, 0.0) * vec3(0.070, 0.064, 0.050) * (1.0 - 0.6 * s.n.y)) * s.ao;
   if (s.metal > 0.0) { vec3 R = reflect(-V, s.n); R.y = abs(R.y); ambient += s.albedo * s.metal * (skyRadiance(normalize(R + s.n * s.rough), wp.y) * uSunE + uNightSky) * s.ao; }
 }
 `;
-export const litUniforms = () => share('uMie', 'uSkyView', 'uSunDir', 'uShadow', 'uShadowMat', 'uShadowSize', 'uShadowOn', 'uAmbient', 'uGlow', 'uKeyDir', 'uKeyCol', 'uNightSky', 'uCamPos', 'uSunE', 'uGlowAmt', 'uExtent', 'uFrame', 'uTime', 'uNow', 'uNight', 'uFires', 'uFireCol', 'uViewProj');
+export const litUniforms = () => share('uMie', 'uSkyView', 'uSunDir', 'uShadow', 'uShadowMat', 'uShadowSize', 'uShadowOn', 'uAmbient', 'uGlow', 'uKeyDir', 'uKeyCol', 'uNightSky', 'uCamPos', 'uSunE', 'uGlowAmt', 'uExtent', 'uFrame', 'uTime', 'uNow', 'uNight', 'uFill', 'uFires', 'uFireCol', 'uViewProj');
