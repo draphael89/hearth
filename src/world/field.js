@@ -91,9 +91,13 @@ void main() {
   float crest = pow(foot, 1.55);
   float ridgeH = rh * crest * massif * (0.28 + 1.25 * rd);
   // --- the mountain at the centre of the world
-  float mt = smoothstep(236.0, 12.0, r + 34.0 * roll);
+  // A broad old volcano with snow on its shoulders and the hearth of the world in its crater.
   float rim0 = ridged((p + warp * 60.0) / 150.0, 7);
-  float mountain = 335.0 * pow(mt, 1.45) * (0.60 + 0.62 * rim0);
+  vec2 md = p / max(r, 1.0); float gully = ridged(md * 2.6 + warp * 0.5 + r / 420.0, 5);
+  float mr = r + 22.0 * roll - 16.0 * (gully - 0.5) * smoothstep(20.0, 110.0, r);
+  float cone = pow(sat(1.0 - mr / 244.0), 1.62);
+  float mountain = 236.0 * cone * (0.93 + 0.14 * rim0 * smoothstep(10.0, 90.0, r));
+  mountain = min(mountain, 168.0 + 9.0 * gnoise(md * 2.4) + 4.0 * gnoise(md * 7.0)) - 34.0 * smoothstep(30.0, 9.0, r + 5.0 * gnoise(md * 3.0));
   if (u < 0.0 || (u < T1 && d0 < 0.0)) ridgeH = mix(ridgeH, 0.0, smoothstep(330.0, 240.0, r));
   h += ridgeH + mountain;
 
