@@ -74,6 +74,7 @@ export class Path {
   // Would something standing here, this tall, get in the way of the film?
   blocked(x, z, top = 12) {
     if (!this.cells) { const C = (this.cells = new Map()), put = (X, Y, Z, r) => { const k = `${Math.floor(X / 24)},${Math.floor(Z / 24)}`; if (!C.has(k)) C.set(k, []); C.get(k).push([X, Y, Z, r]); };
+      for (const { pos: e, look: l, r } of this.views || []) { const d = Math.hypot(l[0] - e[0], l[1] - e[1], l[2] - e[2]); for (let k = 0; k < d - r * 0.75; k += 5) { const f = k / d; put(lerp(e[0], l[0], f), lerp(e[1], l[1], f) - k * 0.10, lerp(e[2], l[2], f), 3 + k * 0.16); } }
       for (let i = 130; i < this.eye.length; i += 2) { const t = i * DT, e = this.eye[i], l = this.look[i]; put(...e, 9); if ((t > 25 && t < 47) || t > 321) { const d = Math.hypot(l[0] - e[0], l[1] - e[1], l[2] - e[2]); for (let k = 2; k < Math.min(d, 90); k += 3) { const f = k / d; put(lerp(e[0], l[0], f), lerp(e[1], l[1], f), lerp(e[2], l[2], f), 2.2 + k * 0.10); } } } }
     const g = this.ground(x, z), a = Math.floor(x / 24), b = Math.floor(z / 24); for (let i = a - 1; i <= a + 1; i++) for (let j = b - 1; j <= b + 1; j++) for (const p of this.cells.get(`${i},${j}`) || []) if (Math.hypot(p[0] - x, p[2] - z) < p[3] + top * 0.22 && p[1] < g + top + 3) return true; return false;
   }

@@ -18,6 +18,7 @@ import { HOUSES } from './wonders/index.js';
 import { Path, LENGTH } from './film/path.js';
 import { drawWords, drawPlace } from './film/overlay.js';
 import { start } from './ui/ui.js';
+import { postcard, tallest } from './world/postcard.js';
 import { loadFonts } from './ui/fonts.js';
 import { Kit, instance } from './arch/kit.js';
 import { archMaterial } from './arch/materials.js';
@@ -36,7 +37,8 @@ export async function boot() {
   if (params.has('houses')) houseRow(pipe, field, HOUSES, params.get('houses'));
   const eye = new THREE.Vector3(); pipe.onPass = (kind, cam, i, rad) => { G.uPass.value = kind === 'shadow' ? 1 : 0; terrain.select(cam, pipe.cam.position, kind); wonders.select(cam, pipe.cam.position, kind, G.uNow.value, rad); life.select(cam, pipe.cam.position, kind, G.uNow.value, rad); towns?.select(cam, pipe.cam.position, kind, G.uNow.value, rad); };
   const path = new Path(field);
-  const app = { path, LENGTH, drawWords, drawPlace, placeF: place, pipe, field, wonders, lives, towns, lights, life, SITES, renderer, G, view: { pos: new THREE.Vector3(1500, 1350, 3300), look: new THREE.Vector3(0, -60, 200), fov: 42 }, light: { hour: 17 } };
+  path.views = SITES.filter((q) => q.r || q.bridge).map((q) => ({ ...postcard(q, tallest(wonders, q.id), path.ground), r: q.r || 30 }));
+  const app = { postcard: (id) => { const q = SITES.find((z) => z.id === id); return postcard(q, tallest(wonders, id), path.ground); }, path, LENGTH, drawWords, drawPlace, placeF: place, pipe, field, wonders, lives, towns, lights, life, SITES, renderer, G, view: { pos: new THREE.Vector3(1500, 1350, 3300), look: new THREE.Vector3(0, -60, 200), fov: 42 }, light: { hour: 17 } };
   app.size = (w, h) => { renderer.setPixelRatio(1); renderer.setSize(w, h, false); pipe.resize(w, h); fall.material.uniforms.uDepthT.value = lights.points.material.uniforms.uDepthT.value = pipe.main.depthTexture; edge.un.uDepthT.value = pipe.main.depthTexture; if (lives) lives.u.uDepthT.value = pipe.main.depthTexture; };
   app.prepare = () => { life.update(G.uTime.value, G.uNow.value); lights.update(G.uNow.value); lives?.update(); const v = app.view; const g = field.height(v.pos.x, v.pos.z), hd = Math.hypot(v.pos.x, v.pos.z); const above = hd < 2050 ? Math.max(1, v.pos.y - g) : Math.max(5, Math.hypot(Math.max(0, hd - 2000), v.pos.y)); pipe.nearest = above * 0.6; pipe.setView(v, Math.min(40, Math.max(0.25, above * 0.03))); const L = app.light; if (L.el !== undefined) setLight(L.el, L.az ?? 2.4, L); else { const s = sunAt(L.hour); setLight(s.el, s.az, L); } };
   const spot = (a) => { const [x, z] = place(a.u, a.d || 0); const g = Math.max(field.height(x, z), field.water(x, z) ?? -99); return new THREE.Vector3(x, a.y ?? g + (a.h || 0), z); };
