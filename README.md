@@ -2,9 +2,13 @@
 
 All of human history, on one disc above the clouds.
 
+**[Play it](https://draphael89.github.io/hearth/)**. It wants a computer with a real graphics card and a recent browser.
+
+![The disc from above: a river of time winds out from a snow-capped volcano, past temples, cathedrals and towers, to an edge that is still being built](site/hero.jpg)
+
 History here is a spiral. A river of time runs out from the first fire, at the foot of the volcano in the middle, past 79 real places, to a rim that is still being built. Everything is drawn by code in the browser: there are no models, no textures and no recordings in this repository, only the typeface.
 
-Open `out/index.html` after a build. It is one file, it works from disk and it asks nothing of the network.
+The whole thing is one HTML file. It works from disk and asks nothing of the network.
 
 - **Watch the film.** Five and a half minutes, one unbroken take, one melody, one day: night at the first fire, dawn with the first seed, noon over Rome, sunset over the mills, the dark of the wars, city lights, and sunrise over the part that is not finished.
 - **Explore.** Fly anywhere, drag the year from the first fire to now, change the hour, pick any of the 79 places.
@@ -17,6 +21,7 @@ Keys in the film: space pauses, the arrows move five seconds, M is sound, Escape
     npm install
     npm run build        # out/index.html, with the music inside it
     npm run dev          # rebuilds on every reload
+    npm run deploy       # builds, and puts the page on the gh-pages branch
     node tools/shot.mjs hero --w 1920 --h 1080 --n 48
     node tools/film.mjs --from 0 --to 330 --step 10
     node tools/render.mjs --w 3840 --h 2160 --fps 30 --crf 19 --out out/hearth.mp4
