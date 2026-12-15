@@ -18,8 +18,8 @@ export class Cues {
   }
   ember(t) {
     if (t < 200) {
-      const far = lerp(24, 40, smooth(46, 54, t)), out = smooth(43.5, 51, t), home = smooth(70.5, 76.5, t); const p = this.first.clone(); p.y += 3.4 * smooth(42.5, 46, t); p.x += 0.7 * Math.sin(t * 1.9) * smooth(43, 45, t); p.z += 0.7 * Math.cos(t * 1.9) * smooth(43, 45, t);
-      if (out > 0) p.lerp(this.ahead(t, far), out); if (home > 0) { p.lerp(this.camp, home); p.y += 5 * Math.sin(home * Math.PI); } return p;
+      const far = lerp(24, 40, smooth(46, 54, t)), out = smooth(43.5, 51, t), home = smooth(72.5, 77, t); const p = this.first.clone(); p.y += 3.4 * smooth(42.5, 46, t); p.x += 0.7 * Math.sin(t * 1.9) * smooth(43, 45, t); p.z += 0.7 * Math.cos(t * 1.9) * smooth(43, 45, t);
+      if (out > 0) p.lerp(this.ahead(t, far), out); { const P = this.app.path, [a, b] = P.emberSpan, w = smooth(a - 1.5, a + 0.6, t) * smooth(b + 1.2, b - 0.8, t); if (w > 0) p.lerp(new THREE.Vector3(...P.emberInside(clamp(t, a, b))), w); } if (home > 0) { p.lerp(this.camp, home); p.y += 5 * Math.sin(home * Math.PI); } return p;
     }
     const home = smooth(318.5, 325.6, t), p = this.ahead(t, lerp(46, 30, home)); p.y += 26 * (1 - smooth(314, 320, t)); p.lerp(this.last, home); p.y += 3.5 * Math.sin(home * Math.PI); return p;
   }
