@@ -19,7 +19,7 @@ export const SCRIPT = [
   [183.0, 188.0, 'Some of it took two hundred years to finish.'],
   [195.0, 199.0, 'The edges of the maps met.'],
   [200.0, 203.6, 'Not everyone was asked.'],
-  [215.6, 221.8, '12.5 million people were taken across this water in chains.'],
+  [215.6, 221.8, '12.5 million people were forced onto this water in chains.'],
   [223.5, 227.2, 'They taught fire to work.'],
   [245.2, 249.4, 'They taught fire to kill.'],
   [267.5, 271.5, 'They taught it to light the dark,'],
