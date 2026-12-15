@@ -31,7 +31,10 @@ vec3 cropColor(float h, float ci) {
 void main() {
   vec2 p = vW.xz; float r = length(p); float th = atan(p.y, p.x); float rim = textureLod(uRim, vec2(fract(th / 6.2831853), 0.5), 0.0).r; if (r > rim) discard; if (uPass > 0.5) return;
   vec2 uv = p / uExtent + 0.5; vec4 F = textureLod(uField, uv, 0.0), M = textureLod(uMask, uv, 0.0), L = textureLod(uLandN, uv, 0.0); float dist = length(uCamPos - vW); float px = dist * 0.0011;
-  float h = vW.y, u = F.y, d = F.z, ci = chapterIndex(clamp(u, 0.0, 1.0)); float lived = smoothstep(0.0, 0.007, uNow - u - 0.002 * gnoise(p / 40.0)) * step(0.0, u); 
+  // Where two turns of the spiral meet, the stored year and the distance to the river jump; reading between texels there would invent a country
+  // that is in neither. So take the turn from the map and the rest from the curve itself.
+  float phi = mod(th - THETA0, TAU_) / (TAU_ * TURNS), u = phi + floor((F.y - phi) * TURNS + 0.5) / TURNS, d = F.z; { float rk0 = radiusAt(u), d0 = r - rk0, hf = 0.5 * abs(radiusAt(u + sign(d0) / TURNS) - rk0); if (abs(d0) > hf * 0.93) d = d0; }
+  float h = vW.y, ci = chapterIndex(clamp(u, 0.0, 1.0)); float lived = smoothstep(0.0, 0.007, uNow - u - 0.002 * gnoise(p / 40.0)) * step(0.0, u); 
   // relief finer than the height map
   float k1 = exp(-px * 0.9), k2 = exp(-px * 5.0); vec2 e = vec2(max(0.25, px), 0.0); float steep = length(L.xy);
   float amp = mix(0.10, 1.5, smoothstep(0.35, 1.1, steep)); 
@@ -50,7 +53,7 @@ void main() {
   float rk = smoothstep(0.17, 0.33, slope + 0.10 * n2 + 0.05 * n1 + 0.035 * (cr - 1.8)); float str = beds(h, p, px); vec3 rc = rock * (0.84 + 0.34 * str) * mix(vec3(1.0), vec3(1.07, 0.98, 0.90), sat(str * 1.5)) * (0.80 + 0.55 * sat(dt0 * 0.24 + 0.28)); rc *= 0.62 + 0.62 * sat(cr * 0.26); rc = mix(rc, rc * vec3(0.72, 0.82, 0.58), smoothstep(0.0, 0.35, n1) * 0.5); c = mix(c, rc, rk);
   float ub = d > 0.0 ? u : u - 1.0 / TURNS; float cs = chapterIndex(clamp(ub, 0.0, 1.0)); float sl = mix(PICK(L_SNOW, cs), PICK(L_SNOW, ci), 0.35); if (r < 330.0) sl = mix(118.0, sl, smoothstep(230.0, 330.0, r)); float snow = smoothstep(sl - 14.0, sl + 26.0, h + 40.0 * n1 + 14.0 * n2) * smoothstep(0.52, 0.28, slope);
   // in the ice age the cold reaches every country but the warm ones: the cradle and the lands that will be desert
-  float ice = iceAge(); if (ice > 0.0) { float cold = (1.0 - 0.96 * smoothstep(0.12, 0.45, sandA)) * (r < 420.0 ? smoothstep(0.070, 0.110, u) : 1.0); snow = max(snow, smoothstep(0.0, 0.30, ice * 1.5 * cold - 0.35 + 0.45 * n1 + 0.25 * n2) * smoothstep(0.50, 0.26, slope) * 0.97); }
+  float ice = iceAge(); if (ice > 0.0) { float cold = (1.0 - 0.96 * smoothstep(0.12, 0.45, sandA)) * (r < 420.0 ? smoothstep(0.115, 0.131, u) : 1.0); snow = max(snow, smoothstep(0.0, 0.30, ice * 1.5 * cold - 0.35 + 0.45 * n1 + 0.25 * n2) * smoothstep(0.50, 0.26, slope) * 0.97); }
   // --- cultivated land
   float fl = M.r * lived * smoothstep(0.30, 0.12, slope) * (1.0 - smoothstep(0.35, 0.7, desert)); float rough = 0.95; float fieldK = smoothstep(0.42, 0.58, fl);
   if (fieldK > 0.0) { vec4 z = cell(p / 155.0 + 0.25 * vec2(n1, n4)); mat2 R = rot(floor(z.z * 6.0) * 0.5236 + z.w * 0.2); vec2 q = R * p; vec2 sz = mix(vec2(19.0, 42.0), vec2(36.0, 66.0), z.w); vec2 id = floor(q / sz); id.x += floor(hash12(vec2(id.y, z.z * 99.0)) * 3.0); vec2 f = fract(q / sz); float hh = hash12(id + z.zw * 37.0); vec3 cc = cropColor(hh, ci); float row = sin(q.x * 3.9) ; cc *= 1.0 + 0.20 * row * exp(-px * 2.2) + 0.16 * n2 + 0.12 * (hash12(id + 5.0) - 0.5); vec2 ed = min(f, 1.0 - f) * sz; float edge = min(ed.x, ed.y); float zb = (z.y - z.x) * 155.0 * 0.5; edge = min(edge, zb); vec3 hedge = ci > 4.5 ? vec3(0.055, 0.085, 0.022) : vec3(0.26, 0.19, 0.10); cc = mix(hedge, cc, smoothstep(0.7, 1.5 + px, edge)); c = mix(c, cc, fieldK); }
