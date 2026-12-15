@@ -120,15 +120,19 @@ export class Pipeline {
   setView(v, near) {
     const c = this.cam; c.position.copy(v.pos); c.up.set(0, 1, 0); c.lookAt(v.look); if (v.roll) c.rotateZ(v.roll); c.fov = v.fov || 45; c.aspect = this.W / this.H; c.near = near; c.far = 60000; c.updateProjectionMatrix(); c.updateMatrixWorld(true);
   }
-  shadows() {
-    const L = G.uKeyDir.value, c = this.cam, S = this.q.shadow / 2; const up = Math.abs(L.y) > 0.99 ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 1, 0); const fwd = new THREE.Vector3(); c.getWorldDirection(fwd); const r = this.r; r.setRenderTarget(this.shadowRT); r.setScissorTest(false); this.shadowRT.viewport.set(0, 0, S * 2, S * 2); r.setRenderTarget(this.shadowRT); r.clear(true, true, false);
+  // Four maps in one sheet, near to far. In a live picture the two far ones take turns, and a map that already
+  // holds the whole disc leaves nothing for the ones after it.
+  shadows(film) {
+    const L = G.uKeyDir.value, c = this.cam, S = this.q.shadow / 2; const up = Math.abs(L.y) > 0.99 ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 1, 0); const fwd = new THREE.Vector3(); c.getWorldDirection(fwd); const r = this.r; const had = (this.had ||= [0, 0, 0, 0]), OUT = (this.outMat ||= new THREE.Matrix4().set(0, 0, 0, 2, 0, 0, 0, 2, 0, 0, 0, 2, 0, 0, 0, 1)); let whole = false; this.shadowRT.scissorTest = true;
     const near = this.nearest ?? 10; const hd = Math.hypot(c.position.x, c.position.z); const far = Math.min(this.shadowFar ?? 9000, Math.hypot(hd, c.position.y) + 2250); const n0 = Math.max(near * 0.6, c.near), sp = [n0]; for (let i = 1; i <= 4; i++) sp.push(lerp(n0 * Math.pow(far / n0, i / 4), n0 + (far - n0) * (i / 4), 0.12)); const tf = Math.tan((c.fov * Math.PI) / 360), tdiag = tf * Math.hypot(1, c.aspect); this.world.visible = true; G.uShadow.value = this.noShadow;
     for (let i = 0; i < 4; i++) {
-      const a = i === 0 ? 0 : sp[i] * 0.92, b = sp[i + 1]; const k2 = tdiag * tdiag; let cz = (a + b) / 2 * (1 + k2), rad; if (cz > b) { cz = b; rad = b * tdiag; } else rad = Math.sqrt((b - cz) ** 2 + (b * tdiag) ** 2); const ctr = c.position.clone().addScaledVector(fwd, cz); if (i === 3 || rad > 2150) { if (rad > 2150) { ctr.set(0, 0, 0); rad = 2150; } }
+      if (whole) { G.uShadowMat.value[i].copy(OUT); had[i] = 0; continue; }
+      const a = i === 0 ? 0 : sp[i] * 0.92, b = sp[i + 1]; const k2 = tdiag * tdiag; let cz = (a + b) / 2 * (1 + k2), rad; if (cz > b) { cz = b; rad = b * tdiag; } else rad = Math.sqrt((b - cz) ** 2 + (b * tdiag) ** 2); const ctr = c.position.clone().addScaledVector(fwd, cz); if (i === 3 || rad > 2150) { if (rad > 2150) { ctr.set(0, 0, 0); rad = 2150; whole = true; } }
+      if (!film && !this.cut && had[i] && i > 1 && !whole && (this.frame + i) % 2) continue; had[i] = 1;
       const right = new THREE.Vector3().crossVectors(up, L).normalize(), upv = new THREE.Vector3().crossVectors(L, right).normalize(); const tex = (2 * rad) / S; const x = Math.round(ctr.dot(right) / tex) * tex, y = Math.round(ctr.dot(upv) / tex) * tex, z = ctr.dot(L); const C = right.clone().multiplyScalar(x).addScaledVector(upv, y).addScaledVector(L, z);
       const sc = this.shadowCams[i]; sc.left = -rad; sc.right = rad; sc.top = rad; sc.bottom = -rad; const reach = rad + 1400; sc.near = 0; sc.far = reach * 2; sc.position.copy(C).addScaledVector(L, reach); const m = new THREE.Matrix4().makeBasis(right, upv, L); m.setPosition(sc.position); sc.matrixWorld.copy(m); sc.matrixWorldInverse.copy(m).invert(); sc.updateProjectionMatrix();
       const bias = new THREE.Matrix4().set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1); G.uShadowMat.value[i].copy(bias).multiply(sc.projectionMatrix).multiply(sc.matrixWorldInverse); G.uShadowSize.value.setComponent(i, tex);
-      this.shadowRT.viewport.set((i & 1) * S, (i >> 1) * S, S, S); r.setRenderTarget(this.shadowRT); G.uViewProj.value.multiplyMatrices(sc.projectionMatrix, sc.matrixWorldInverse); this.onPass?.('shadow', sc, i, rad); r.render(this.world, sc);
+      this.shadowRT.viewport.set((i & 1) * S, (i >> 1) * S, S, S); this.shadowRT.scissor.copy(this.shadowRT.viewport); r.setRenderTarget(this.shadowRT); r.clear(true, true, false); G.uViewProj.value.multiplyMatrices(sc.projectionMatrix, sc.matrixWorldInverse); this.onPass?.('shadow', sc, i, rad, ctr); r.render(this.world, sc);
     }
     G.uShadow.value = this.shadowTex;
   }
@@ -136,7 +140,7 @@ export class Pipeline {
   sample(jit, film) {
     const r = this.r, c = this.cam, g = G; r.autoClear = false; r.info.autoReset = false; g.uFrame.value = this.frame; g.uNear.value = c.near; g.uFar.value = c.far; g.uCamPos.value.copy(c.position);
     const view = c.matrixWorldInverse, proj = c.projectionMatrix; const clean = new THREE.Matrix4().multiplyMatrices(proj, view);
-    this.sky.update(r); if (g.uShadowOn.value > 0.5) this.shadows();
+    this.sky.update(r); if (g.uShadowOn.value > 0.5) this.shadows(film);
     const pj = proj.clone(); pj.elements[8] += (jit[0] * 2) / this.W; pj.elements[9] += (jit[1] * 2) / this.H; g.uViewProj.value.multiplyMatrices(pj, view); g.uInvViewProj.value.copy(g.uViewProj.value).invert(); g.uProj.value.copy(pj); g.uView.value.copy(view);
     r.setRenderTarget(this.main); r.setClearColor(0x000000, 0); r.clear(true, true, false); this.onPass?.('main', c, 0, 0); r.render(this.world, c);
     const T = this.main.textures, D = this.main.depthTexture; let u = this.pAo.u; u.uDepth.value = D; u.uNormalT.value = T[2]; u.uProjScale.value.set(proj.elements[0], proj.elements[5]); u.uDirs.value = this.q.ao; this.pAo.render(r, this.ao); this.pBlur.u.uAo.value = this.ao.texture; this.pBlur.render(r, this.ao2);
