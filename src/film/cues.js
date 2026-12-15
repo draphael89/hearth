@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { clamp, lerp, smooth } from '../core/math.js';
 import { SITE } from '../world/sites.js';
 
-const LIFT = 271.5, HASTE = 1.35;                 // the rocket, and how much faster than life it climbs
+const LIFT = 276.0, HASTE = 1.7;                 // the rocket, and how much faster than life it climbs
 export class Cues {
   constructor(app) {
     this.app = app; const p = app.life.parts; this.fires = p.fires; this.craft = p.craft;
