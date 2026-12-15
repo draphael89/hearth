@@ -1,0 +1,17 @@
+{
+  "name": "hearth",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "All of human history on one disc above the clouds.",
+  "scripts": {
+    "dev": "node tools/serve.mjs",
+    "build": "node tools/build.mjs",
+    "shot": "node tools/shot.mjs"
+  },
+  "dependencies": {
+    "esbuild": "^0.28.2",
+    "playwright-core": "^1.66.0",
+    "three": "^0.187.0"
+  }
+}
