@@ -158,7 +158,7 @@ vec3 moonDisc(vec3 d) {
 }
 vec3 heavens(vec3 d, float y) {
   vec3 sky = skyRadiance(d, y) * uSunE + uNightSky * (0.35 + 0.65 * exp(-max(d.y, 0.0) * 3.0));
-  float s = dot(d, uSunDir); sky += uSunCol * (smoothstep(0.99995, 0.99999, s) * 160.0 + 0.0);
+  float s = dot(d, uSunDir); sky += uSunCol * min(160.0, 1400.0 / max(1.0, max(uSunCol.r, max(uSunCol.g, uSunCol.b)))) * smoothstep(0.99990, 0.99998, s);
   float vis = uNight * smoothstep(-0.03, 0.16, d.y); sky += stars(d) * vis * 0.11; sky += moonDisc(d) * smoothstep(-0.05, 0.02, d.y) * sat(uNight * 1.3 + 0.05);
   return sky;
 }
