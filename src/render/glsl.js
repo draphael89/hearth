@@ -21,11 +21,21 @@ float vnoise(vec2 p) {
   return mix(mix(hash12(i), hash12(i + vec2(1, 0)), f.x), mix(hash12(i + vec2(0, 1)), hash12(i + vec2(1, 1)), f.x), f.y);
 }
 vec2 grad2(vec2 i) { float a = hash12(i) * 6.2831853; return vec2(cos(a), sin(a)); }
+#ifdef LATTICE
+// the same noise, with the four slopes round each square read from a table instead of worked out
+uniform usampler2D uLattice;
+float gnoise(vec2 p) {
+  vec2 i = floor(p), f = fract(p), u = f * f * f * (f * (f * 6.0 - 15.0) + 10.0); uvec4 t = texelFetch(uLattice, ivec2(i) & 511, 0);
+  vec4 d = (vec4(t & 255u) * 0.00784313725 - 1.0) * vec4(f.x, f.x - 1.0, f.x, f.x - 1.0) + (vec4(t >> 8u) * 0.00784313725 - 1.0) * vec4(f.y, f.y, f.y - 1.0, f.y - 1.0);
+  vec2 m = mix(d.xz, d.yw, u.x); return 1.414 * mix(m.x, m.y, u.y);
+}
+#else
 float gnoise(vec2 p) {
   vec2 i = floor(p), f = fract(p), u = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
   return 1.414 * mix(mix(dot(grad2(i), f), dot(grad2(i + vec2(1, 0)), f - vec2(1, 0)), u.x),
              mix(dot(grad2(i + vec2(0, 1)), f - vec2(0, 1)), dot(grad2(i + vec2(1, 1)), f - vec2(1, 1)), u.x), u.y);
 }
+#endif
 const mat2 ROT2 = mat2(0.8, 0.6, -0.6, 0.8);
 float fbm(vec2 p, int oct) { float a = 0.5, s = 0.0; for (int i = 0; i < oct; i++) { s += a * gnoise(p); p = ROT2 * p * 2.03 + 11.7; a *= 0.5; } return s; }
 float ridged(vec2 p, int oct) {
