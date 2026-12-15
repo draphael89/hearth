@@ -92,7 +92,7 @@ void main() {
   if (uShaft > 0.002) { vec2 st = (uSunUv - vUv) * (0.92 / 36.0), p = vUv + st * hash12(gl_FragCoord.xy + mod(uFrame, 64.0) * 17.0); vec3 sum = vec3(0); float w = 1.0; for (int i = 0; i < 36; i++) { if (p.x > 0.0 && p.x < 1.0 && p.y > 0.0 && p.y < 1.0) { vec3 s = textureLod(uSoft, p, 0.0).rgb * uExposure * uWhite; sum += min(max(s - 0.55, 0.0), vec3(2.2)) * w; } w *= 0.955; p += st; } float near_ = exp(-length((uSunUv - vUv) * vec2(1.7, 1.0)) * 1.5); c += sum / 18.0 * uShaft * near_; }
   float vg = 1.0 - uVig * smoothstep(0.18, 0.95, length(q * vec2(1.15, 1.0)) * 1.25); c *= vg; c = c * uGain + uLift * 0.01;
   float l = dot(c, vec3(0.2126, 0.7152, 0.0722)); c = max(mix(vec3(l), c, uSat), 0.0); c = aces(c * 1.35);
-  c = mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c)); float g = hash12(gl_FragCoord.xy + mod(uFrame, 61.0) * 131.0) + hash12(gl_FragCoord.yx + mod(uFrame, 53.0) * 71.0) - 1.0; c += g * 0.011 * (1.0 - 0.5 * min(l, 1.0)); o = vec4(c * uFade, 1.0);
+  c = mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c)); uvec3 gh = uvec3(uint(gl_FragCoord.x), uint(gl_FragCoord.y), uint(uFrame)) * uvec3(1597334673u, 3812015801u, 2798796415u); uint gn = (gh.x ^ gh.y ^ gh.z) * 1597334673u; gn ^= gn >> 15; gn *= 2246822519u; gn ^= gn >> 13; float g = float(gn & 0xffffu) / 65535.0 + float(gn >> 16) / 65535.0 - 1.0; c += g * 0.011 * (1.0 - 0.5 * min(l, 1.0)); o = vec4(c * uFade, 1.0);
 }`;
 
 export class Pipeline {
