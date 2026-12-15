@@ -19,7 +19,7 @@ Keys in the film: space pauses, the arrows move five seconds, M is sound, Escape
     npm run dev          # rebuilds on every reload
     node tools/shot.mjs hero --w 1920 --h 1080 --n 48
     node tools/film.mjs --from 0 --to 330 --step 10
-    node tools/render.mjs --w 1920 --h 1080 --fps 30 --out out/hearth.mp4
+    node tools/render.mjs --w 3840 --h 2160 --fps 30 --crf 19 --out out/hearth.mp4
     node tools/score.mjs # the music, from the notes in src/score
 
 The tools drive Playwright's headless Chromium and need `ffmpeg`.
