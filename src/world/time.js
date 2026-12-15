@@ -52,13 +52,13 @@ export const CHAPTERS = [
   { id: 'fire',     name: 'The First Fire',     u: [0, deg(70)],          years: [-300000, -70000] },
   { id: 'walk',     name: 'The Long Walk',      u: [deg(70), deg(170)],   years: [-70000, -10000] },
   { id: 'seed',     name: 'The Seed',           u: [deg(170), deg(260)],  years: [-10000, -3500] },
-  { id: 'rivers',   name: 'The River Cities',   u: [deg(260), deg(370)],  years: [-3500, -800] },
+  { id: 'rivers',   name: 'The River Cities', short: 'Rivers',   u: [deg(260), deg(370)],  years: [-3500, -800] },
   { id: 'marble',   name: 'The Question',       u: [deg(370), deg(480)],  years: [-800, 400] },
-  { id: 'faith',    name: 'The Roads of Faith', u: [deg(480), deg(590)],  years: [400, 1400] },
-  { id: 'oceans',   name: 'The Edges Meet',     u: [deg(590), deg(665)],  years: [1400, 1760] },
+  { id: 'faith',    name: 'The Roads of Faith', short: 'Faith', u: [deg(480), deg(590)],  years: [400, 1400] },
+  { id: 'oceans',   name: 'The Edges Meet', short: 'Edges Meet',     u: [deg(590), deg(665)],  years: [1400, 1760] },
   { id: 'engine',   name: 'The Engine',         u: [deg(665), deg(715)],  years: [1760, 1914] },
   { id: 'storm',    name: 'The Storm',          u: [deg(715), deg(740)],  years: [1914, 1945] },
-  { id: 'electric', name: 'The Electric Night', u: [deg(740), deg(785)],  years: [1945, 2026] },
+  { id: 'electric', name: 'The Electric Night', short: 'Electric', u: [deg(740), deg(785)],  years: [1945, 2026] },
   { id: 'unbuilt',  name: 'The Unbuilt',        u: [deg(785), 1],         years: [2026, 2100] },
 ];
 export const chapterAt = (u) => CHAPTERS.find((c) => u < c.u[1]) || CHAPTERS[CHAPTERS.length - 1];

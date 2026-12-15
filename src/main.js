@@ -17,6 +17,7 @@ import { Lives } from './world/lives.js';
 import { HOUSES } from './wonders/index.js';
 import { Path, LENGTH } from './film/path.js';
 import { drawWords, drawPlace } from './film/overlay.js';
+import { start } from './ui/ui.js';
 import { Kit, instance } from './arch/kit.js';
 import { archMaterial } from './arch/materials.js';
 
@@ -43,6 +44,12 @@ export async function boot() {
   app.setView = (v) => { app.view = { pos: v.at ? spot(v.at) : new THREE.Vector3(...v.pos), look: v.to ? spot(v.to) : new THREE.Vector3(...v.look), fov: v.fov }; G.uNow.value = v.now ?? 1; if (v.time !== undefined) G.uTime.value = v.time; if (lives) { lives.u.uLives.value = v.lives ?? 0; lives.u.uRise.value = v.rise ?? 0; } app.light = v.hour !== undefined ? { hour: v.hour } : { el: v.el ?? 12, az: v.az ?? 3.9, ...(v.light || {}) }; };
   app.film = (t) => { const v = path.at(t); app.setView(v); return v; };
   app.shot = (n = 16) => { app.prepare(); pipe.still(n); return canvas.toDataURL('image/jpeg', 0.93); };
+  const ndc = new THREE.Vector3();
+  app.project = (x, y, z) => { ndc.set(x, y, z).applyMatrix4(G.uViewProj.value); const c = pipe.cam; const f = new THREE.Vector3().subVectors(app.view.look, app.view.pos), d = new THREE.Vector3(x, y, z).sub(app.view.pos); if (f.dot(d) <= 0) return null; return { x: (ndc.x * 0.5 + 0.5) * innerWidth, y: (0.5 - ndc.y * 0.5) * innerHeight }; };
+  // is there a hill in the way?
+  app.visible = (a, b) => { for (let i = 1; i < 24; i++) { const k = i / 24, x = a[0] + (b[0] - a[0]) * k, z = a[2] + (b[2] - a[2]) * k; if (Math.hypot(x, z) < 2000 && field.height(x, z) > a[1] + (b[1] - a[1]) * k + 1) return false; } return true; };
+  // where on the land the mouse is
+  app.ray = (nx, ny) => { const v = app.view, f = new THREE.Vector3().subVectors(v.look, v.pos).normalize(), rt = new THREE.Vector3().crossVectors(f, new THREE.Vector3(0, 1, 0)).normalize(), up = new THREE.Vector3().crossVectors(rt, f), t = Math.tan((v.fov * Math.PI) / 360), asp = innerWidth / innerHeight; const d = f.addScaledVector(rt, nx * t * asp).addScaledVector(up, ny * t).normalize(); let s = 2; const p = new THREE.Vector3(); for (let i = 0; i < 260; i++) { p.copy(v.pos).addScaledVector(d, s); const r = Math.hypot(p.x, p.z), g = r < 2050 ? Math.max(0, field.height(p.x, p.z)) : -400; if (p.y - g < 0.4) return r < 2050 ? p : null; s += Math.max(0.6, (p.y - g) * 0.45); if (s > 9000) return null; } return null; };
   app.live = () => { app.prepare(); pipe.live(); };
   app.bootMs = performance.now() - t0; app.counts = { houses: towns?.lots, lamps: lights.n, why: towns?.why, cells: towns?.cells.length, places: wonders.stats.length }; return app;
 }
@@ -51,4 +58,4 @@ const PLAIN = [{ id: 'cube', u0: 0, u1: 0.46, w: 9, d: 8, build(k) { k.mat('adob
 // For looking at ordinary houses: sets every design out in a row at Giza's level ground.  ?houses=1 or ?houses=id,id
 function houseRow(pipe, field, list, which) { const s = SITE.giza; const L = which === '1' ? list : list.filter((h) => which.split(',').includes(h.id)); L.forEach((h, i) => { const k = new Kit(i + 5); h.build(k, k.r); const o = k.finish(); console.log('house', h.id, o.tris, 'tris'); const per = Math.ceil(Math.sqrt(L.length * 2)), cx = (i % per) - (per - 1) / 2, cz = Math.floor(i / per); const c = Math.cos(s.yaw), n = Math.sin(s.yaw), lx = cx * 17, lz = 20 - cz * 18; for (const g of [o.solid, o.detail]) if (g) { instance(g, [{ x: s.x + c * lx + n * lz, y: s.h, z: s.z - n * lx + c * lz, yaw: s.yaw, birth: 0, span: 0.01, seed: 0.3, lit: 0.7 }]); const m = new THREE.Mesh(g, archMaterial()); m.frustumCulled = false; pipe.world.add(m); } }); }
 window.HEARTH_BOOT = boot();
-window.HEARTH_BOOT.then((app) => { window.HEARTH = app; if (!params.has('harness')) { const fit = () => app.size(innerWidth, innerHeight); fit(); addEventListener('resize', fit); let last = performance.now(); const loop = (t) => { G.uTime.value += Math.min(0.05, (t - last) / 1000); last = t; app.live(); requestAnimationFrame(loop); }; requestAnimationFrame(loop); } window.READY = true; }).catch((e) => { console.error(e.stack || e); window.FAILED = String(e.stack || e); });
+window.HEARTH_BOOT.then(async (app) => { window.HEARTH = app; if (!params.has('harness')) await start(app); window.READY = true; }).catch((e) => { console.error(e.stack || e); window.FAILED = String(e.stack || e); document.body.insertAdjacentHTML('beforeend', '<p style="position:fixed;inset:auto 0 45% 0;margin:0 24px;text-align:center;color:#fff6e8;font:20px Georgia,serif">This world needs WebGL 2 and a graphics card that can keep up. Try it on a computer with a recent Chrome, Edge, Safari or Firefox.</p>'); });
