@@ -18,6 +18,7 @@ import { HOUSES } from './wonders/index.js';
 import { Path, LENGTH } from './film/path.js';
 import { drawWords, drawPlace } from './film/overlay.js';
 import { start } from './ui/ui.js';
+import { Cues } from './film/cues.js';
 import { postcard, tallest } from './world/postcard.js';
 import { loadFonts } from './ui/fonts.js';
 import { Kit, instance } from './arch/kit.js';
@@ -33,11 +34,11 @@ export async function boot() {
   const towns = params.get('towns') === '0' ? null : new Towns(field, HOUSES.length ? HOUSES : PLAIN); if (towns) { pipe.world.add(towns.group); G.uPaint.value = towns.paint; }
   const lights = new Lights(renderer, [...wonders.lamps, ...(towns?.lamps || []), ...wonders.fires.map((f) => ({ ...f, power: 2.2 * Math.sqrt(f.size), color: 'fire' }))]); pipe.fx.add(lights.points);
   const lives = params.get('lives') === '0' ? null : new Lives(field, params.get('q') === 'low' ? 0.35 : 1); if (lives) pipe.fx.add(lives.points);
+  const path = new Path(field);
+  path.views = SITES.filter((q) => q.r || q.bridge).map((q) => ({ ...postcard(q, tallest(wonders, q.id), path.ground), r: q.r || 30 }));
   const life = new Life({ field, G, SITES, wonders, towns, occupied: towns?.occupied, blocked: (x, z, top) => path.blocked(x, z, top), place, quality: params.get('q') || 'high' }, pipe, params.get('life')?.split(','));
   if (params.has('houses')) houseRow(pipe, field, HOUSES, params.get('houses'));
   const eye = new THREE.Vector3(); pipe.onPass = (kind, cam, i, rad) => { G.uPass.value = kind === 'shadow' ? 1 : 0; terrain.select(cam, pipe.cam.position, kind); wonders.select(cam, pipe.cam.position, kind, G.uNow.value, rad); life.select(cam, pipe.cam.position, kind, G.uNow.value, rad); towns?.select(cam, pipe.cam.position, kind, G.uNow.value, rad); };
-  const path = new Path(field);
-  path.views = SITES.filter((q) => q.r || q.bridge).map((q) => ({ ...postcard(q, tallest(wonders, q.id), path.ground), r: q.r || 30 }));
   const app = { postcard: (id) => { const q = SITES.find((z) => z.id === id); return postcard(q, tallest(wonders, id), path.ground); }, path, LENGTH, drawWords, drawPlace, placeF: place, pipe, field, wonders, lives, towns, lights, life, SITES, renderer, G, view: { pos: new THREE.Vector3(1500, 1350, 3300), look: new THREE.Vector3(0, -60, 200), fov: 42 }, light: { hour: 17 } };
   app.size = (w, h) => { renderer.setPixelRatio(1); renderer.setSize(w, h, false); pipe.resize(w, h); fall.material.uniforms.uDepthT.value = lights.points.material.uniforms.uDepthT.value = pipe.main.depthTexture; edge.un.uDepthT.value = pipe.main.depthTexture; if (lives) lives.u.uDepthT.value = pipe.main.depthTexture; };
   app.prepare = () => { life.update(G.uTime.value, G.uNow.value); lights.update(G.uNow.value); lives?.update(); const v = app.view; const g = field.height(v.pos.x, v.pos.z), hd = Math.hypot(v.pos.x, v.pos.z); const above = hd < 2050 ? Math.max(1, v.pos.y - g) : Math.max(5, Math.hypot(Math.max(0, hd - 2000), v.pos.y)); pipe.nearest = above * 0.6; pipe.setView(v, Math.min(40, Math.max(0.25, above * 0.03))); const L = app.light; if (L.el !== undefined) setLight(L.el, L.az ?? 2.4, L); else { const s = sunAt(L.hour); setLight(s.el, s.az, L); } };
@@ -45,7 +46,9 @@ export async function boot() {
   // orbit a wonder: yaw 0 looks at its front, pitch in degrees, zoom 1 fits it
   app.orbit = (id, yaw = 30, pitch = 18, zoom = 1, o = {}) => { const s = SITE[id], it = wonders.items.filter((i) => i.site === s); const R = it.length ? Math.max(...it.map((i) => i.r - 12)) : Math.max(s.r, 20), c = it.length ? it[0].c.clone() : new THREE.Vector3(s.x, s.h + 8, s.z); if (o.lookY !== undefined) c.y = s.h + o.lookY; const a = s.yaw + (yaw * Math.PI) / 180, p = (pitch * Math.PI) / 180, fov = o.fov || 38, D = (R * 1.02) / Math.sin((fov * Math.PI) / 360) / zoom; const pos = c.clone().add(new THREE.Vector3(Math.sin(a) * Math.cos(p), Math.sin(p), Math.cos(a) * Math.cos(p)).multiplyScalar(D)); pos.y = Math.max(pos.y, field.height(pos.x, pos.z) + 1.6); return { pos: pos.toArray(), look: c.toArray(), fov }; };
   app.setView = (v) => { app.view = { pos: v.at ? spot(v.at) : new THREE.Vector3(...v.pos), look: v.to ? spot(v.to) : new THREE.Vector3(...v.look), fov: v.fov }; G.uNow.value = v.now ?? 1; if (v.time !== undefined) G.uTime.value = v.time; if (lives) { lives.u.uLives.value = v.lives ?? 0; lives.u.uRise.value = v.rise ?? 0; } app.light = v.hour !== undefined ? { hour: v.hour } : { el: v.el ?? 12, az: v.az ?? 3.9, ...(v.light || {}) }; };
-  app.film = (t) => { const v = path.at(t); app.setView(v); return v; };
+  app.cues = new Cues(app); let filming = false;
+  app.film = (t) => { const v = path.at(t); app.setView(v); app.cues.at(t); filming = true; return v; };
+  app.calm = () => { if (filming) { filming = false; app.cues.quiet(); } };
   app.shot = (n = 16) => { app.prepare(); pipe.still(n); return canvas.toDataURL('image/jpeg', 0.93); };
   const ndc = new THREE.Vector3();
   app.project = (x, y, z) => { ndc.set(x, y, z).applyMatrix4(G.uViewProj.value); const c = pipe.cam; const f = new THREE.Vector3().subVectors(app.view.look, app.view.pos), d = new THREE.Vector3(x, y, z).sub(app.view.pos); if (f.dot(d) <= 0) return null; return { x: (ndc.x * 0.5 + 0.5) * innerWidth, y: (0.5 - ndc.y * 0.5) * innerHeight }; };
