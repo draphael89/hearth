@@ -57,7 +57,7 @@ void main() {
   c *= 1.0 + band * 0.62; c = mix(c, c * 0.55, smoothstep(0.2, 0.75, 0.5 - b0 * 0.09)); float grass = smoothstep(5.0, 0.5, vA.y + 3.0 * gnoise(vec2(a * 90.0, 1.0))) ; c = mix(c, vec3(0.13, 0.16, 0.045), grass * 0.85); c = mix(c, vec3(0.10, 0.13, 0.04), smoothstep(0.35, 0.75, n.y) * smoothstep(200.0, 40.0, vA.y) * 0.8);
   Surf s = surf(c, n); s.rough = 0.92; s.ao = mix(0.55, 1.0, sat(0.5 + b0 * 0.08));
   // the fire underneath
-  float deep = smoothstep(360.0, 760.0, vA.y); float rr = length(vW.xz); vec2 hq = vec2(a * rr / 105.0, (vW.y - 0.8 * rr) / 70.0); float cr = 1.0 - abs(gnoise(hq + 0.55 * gnoise(hq * 2.9 + 7.0))); cr = pow(sat(cr), 26.0 - 14.0 * deep); float pulse = 0.75 + 0.25 * sin(uTime * 0.9 + vW.y * 0.01);
+  float deep = smoothstep(360.0, 760.0, vA.y); vec2 hq = vW.xz / 88.0 + vW.y / 210.0; float cr = 1.0 - abs(gnoise(hq + 0.55 * gnoise(hq * 2.9 + 7.0))); cr = pow(sat(cr), 26.0 - 14.0 * deep); float pulse = 0.75 + 0.25 * sin(uTime * 0.9 + vW.y * 0.01);
   s.emit = vec3(3.2, 0.72, 0.10) * cr * deep * pulse * uHeart; s.flag = 0.0; emitG(vW, s, 0.0);
 }`, { ...litUniforms(), uPass: G.uPass, uHeart: G.uHeart }, { side: THREE.DoubleSide });
   const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; mesh.name = 'rim'; return mesh;
