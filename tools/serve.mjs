@@ -1,0 +1,4 @@
+// A place to work: builds the page afresh on every reload.  npm run dev  [--port 5173]
+import { createServer } from 'node:http'; import { readFile } from 'node:fs/promises'; import { bundle } from './build.mjs';
+const i = process.argv.indexOf('--port'), port = i > 0 ? +process.argv[i + 1] : 5173;
+createServer(async (q, r) => { if (new URL(q.url, 'http://x').pathname !== '/') { r.statusCode = 404; return r.end(); } try { const t = Date.now(), b = await readFile(await bundle({ dev: true, audio: true, out: 'out/dev.html' })); r.setHeader('content-type', 'text/html; charset=utf-8'); r.setHeader('cache-control', 'no-store'); r.end(b); console.log('built in', Date.now() - t, 'ms'); } catch (e) { r.statusCode = 500; r.end('<pre>' + String(e).replace(/</g, '&lt;')); console.error(String(e)); } }).listen(port, '127.0.0.1', () => console.log(`http://127.0.0.1:${port}`));
