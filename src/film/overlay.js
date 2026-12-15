@@ -8,12 +8,13 @@ const env = (t, a, b, i = 0.9, o = 0.9) => smooth(a, a + i, t) * smooth(b, b - o
 const spaced = (c, text, x, y, gap) => { let w = 0; for (const ch of text) w += c.measureText(ch).width + gap; w -= gap; let p = x - w / 2; for (const ch of text) { c.fillText(ch, p + c.measureText(ch).width / 2, y); p += c.measureText(ch).width + gap; } return w; };
 export function drawWords(c, t, W, H, o = {}) {
   const s = H / 1080; c.save(); c.textAlign = 'center'; c.textBaseline = 'alphabetic';
-  for (const [a, b, text, kind] of SCRIPT) { if (t < a || t > b) continue; if (kind === 'title') { title(c, t - a, b - a, W, H, s); continue; } const k = env(t, a, b); c.globalAlpha = k; c.font = `500 ${Math.round((W < H ? 40 : 46) * s)}px "EB Garamond", Garamond, Georgia, serif`; c.shadowColor = 'rgba(0,0,0,0.75)'; c.shadowBlur = 22 * s; c.fillStyle = '#fff6e8'; const lines = wrap(c, text, W * 0.86); lines.forEach((l, i) => { for (let q = 0; q < 2; q++) c.fillText(l, W / 2, H * 0.865 + (i - (lines.length - 1)) * 56 * s + (1 - smooth(a, a + 1.4, t)) * 7 * s); }); }
+  for (const [a, b, text, kind] of SCRIPT) { if (t < a || t > b) continue; if (kind === 'title') { title(c, t - a, b - a, W, H, s); continue; } const k = env(t, a, b); c.globalAlpha = k; c.font = `500 ${Math.round((W < H ? 40 : 46) * s)}px "EB Garamond", Garamond, Georgia, serif`; c.shadowColor = 'rgba(0,0,0,0.75)'; c.shadowBlur = 22 * s; c.fillStyle = '#fff6e8'; const lines = wrap(c, text, W * 0.86); lines.forEach((l, i) => { for (let q = 0; q < 2; q++) c.fillText(l, W / 2, H * (W < H ? 0.76 : 0.865) + (i - (lines.length - 1)) * 56 * s + (1 - smooth(a, a + 1.4, t)) * 7 * s); }); }
   c.restore();
 }
 const wrap = (c, text, max) => { const out = []; let cur = ''; for (const w of text.split(' ')) { const n = cur ? cur + ' ' + w : w; if (c.measureText(n).width > max && cur) { out.push(cur); cur = w; } else cur = n; } out.push(cur); return out; };
 // HEART, then EARTH, then both: HEARTH. The letters never move; they are only lit.
 function title(c, t, len, W, H, s) {
+  s = Math.min(s, W / 1290);
   c.font = `500 ${Math.round(190 * s)}px "Cormorant Garamond", "EB Garamond", Garamond, Georgia, serif`; const word = 'HEARTH', gap = 34 * s; const ws = [...word].map((ch) => c.measureText(ch).width); const total = ws.reduce((a, b) => a + b, 0) + gap * 5; let x = W / 2 - total / 2; const y = H * 0.54, out = smooth(len, len - 1.3, t);
   // which letters glow: 0-4 HEART (t<3), 1-5 EARTH, then all
   const heart = smooth(0.2, 1.3, t) * smooth(3.3, 2.5, t), earth = smooth(2.7, 3.5, t) * smooth(5.6, 4.9, t), all = smooth(5.1, 6.1, t); c.textAlign = 'left';
