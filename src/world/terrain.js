@@ -68,7 +68,7 @@ void main() {
   Surf s = surf(c, n); s.rough = rough; s.ao = L.z; s.trans = 0.0;
   if (snow > 0.5) s.spec = 0.06;
   // the edge of time: a line of firelight crossing the land
-  float fr = (uNow - u) ; float line = exp(-pow(fr / 0.0011, 2.0)) + 0.16 * exp(-max(fr, 0.0) / 0.0045) * step(0.0, fr); vec4 sq = cell(p * 1.1 + floor(uTime * 5.0) * 7.0); float sp = smoothstep(0.30, 0.05, sq.x) * step(0.45, sq.z); s.emit = vec3(1.0, 0.36, 0.07) * line * (0.22 + 1.6 * sp * exp(-px * 1.2) + 0.5 * sat(n2 + 0.3)) * uFrontAmt * step(0.0, u) * step(uNow, 0.9995) * step(0.0005, uNow);
+  float fr = (uNow - u) ; float line = exp(-pow(fr / 0.0011, 2.0)) + 0.16 * exp(-max(fr, 0.0) / 0.0045) * step(0.0, fr); vec4 sq = cell(p * 2.6 + floor(uTime * 3.0) * 7.0); float sp = smoothstep(0.16, 0.02, sq.x) * step(0.62, sq.z); s.emit = vec3(1.0, 0.36, 0.07) * line * (0.22 + 1.6 * sp * exp(-px * 1.2) + 0.5 * sat(n2 + 0.3)) * uFrontAmt * step(0.0, u) * step(uNow, 0.9995) * step(0.0005, uNow);
   // the hearth of the world
   float lava = smoothstep(21.0, 9.0, r + 5.0 * n2); float crust = smoothstep(0.02, 0.22, abs(gnoise(p / 4.2 + 0.3 * gnoise(p / 1.7 + uTime * 0.05)))); s.emit += vec3(4.6, 0.92, 0.11) * lava * mix(1.0, 0.10, crust) * uHeart * (0.85 + 0.15 * sin(uTime * 0.7)); s.emit += vec3(1.0, 0.24, 0.04) * 0.16 * uHeart * smoothstep(34.0, 12.0, r);
   emitG(vW, s, h);
