@@ -83,13 +83,16 @@ const UP_FS = /* glsl */`
 in vec2 vUv; out vec4 o; uniform sampler2D uSrc, uBase; uniform float uMixK;
 void main() { vec2 t = 1.0 / vec2(textureSize(uSrc, 0)); vec3 c = vec3(0); for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) c += textureLod(uSrc, vUv + vec2(x, y) * t, 0.0).rgb * float((2 - abs(x)) * (2 - abs(y))) / 16.0; o = vec4(mix(textureLod(uBase, vUv, 0.0).rgb, c, uMixK), 1.0); }`;
 const FINAL_FS = NOISE + /* glsl */`
-in vec2 vUv; out vec4 o; uniform sampler2D uSrc, uBloom; uniform float uExposure, uFrame, uFade, uBloomK, uSat, uVig; uniform vec3 uLift, uGain, uWhite; uniform vec2 uSunUv; uniform float uShaft;
+in vec2 vUv; out vec4 o; uniform sampler2D uSrc, uBloom; uniform float uExposure, uFrame, uFade, uBloomK, uSat, uVig; uniform vec3 uLift, uGain, uWhite; uniform vec2 uSunUv; uniform float uShaft; uniform sampler2D uSoft;
 vec3 aces(vec3 v) { const mat3 A = mat3(0.59719, 0.07600, 0.02840, 0.35458, 0.90834, 0.13383, 0.04823, 0.01566, 0.83777), B = mat3(1.60475, -0.10208, -0.00327, -0.53108, 1.10813, -0.07276, -0.07367, -0.00605, 1.07602); v = A * v; vec3 a = v * (v + 0.0245786) - 0.000090537, b = v * (0.983729 * v + 0.4329510) + 0.238081; return sat(B * (a / b)); }
 void main() {
   vec2 q = vUv - 0.5; float ca = dot(q, q) * 0.0032; vec3 c = vec3(texture(uSrc, vUv + q * ca).r, texture(uSrc, vUv).g, texture(uSrc, vUv - q * ca).b); vec3 b = texture(uBloom, vUv).rgb; c = mix(c, b, uBloomK);
-  c *= uExposure * uWhite; float vg = 1.0 - uVig * smoothstep(0.18, 0.95, length(q * vec2(1.15, 1.0)) * 1.25); c *= vg; c = c * uGain + uLift * 0.01;
+  c *= uExposure * uWhite;
+  // light caught in the air between us and a low sun, cut by whatever stands in the way
+  if (uShaft > 0.002) { vec2 st = (uSunUv - vUv) * (0.92 / 36.0), p = vUv + st * hash12(gl_FragCoord.xy + mod(uFrame, 64.0) * 17.0); vec3 sum = vec3(0); float w = 1.0; for (int i = 0; i < 36; i++) { if (p.x > 0.0 && p.x < 1.0 && p.y > 0.0 && p.y < 1.0) { vec3 s = textureLod(uSoft, p, 0.0).rgb * uExposure * uWhite; sum += min(max(s - 0.55, 0.0), vec3(2.2)) * w; } w *= 0.955; p += st; } float near_ = exp(-length((uSunUv - vUv) * vec2(1.7, 1.0)) * 1.5); c += sum / 18.0 * uShaft * near_; }
+  float vg = 1.0 - uVig * smoothstep(0.18, 0.95, length(q * vec2(1.15, 1.0)) * 1.25); c *= vg; c = c * uGain + uLift * 0.01;
   float l = dot(c, vec3(0.2126, 0.7152, 0.0722)); c = max(mix(vec3(l), c, uSat), 0.0); c = aces(c * 1.35);
-  c = mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c)); float g = hash12(gl_FragCoord.xy + mod(uFrame, 61.0) * 131.0) + hash12(gl_FragCoord.yx + mod(uFrame, 53.0) * 71.0) - 1.0; c += g * 0.011 * (1.0 - 0.5 * l); o = vec4(c * uFade, 1.0);
+  c = mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c)); float g = hash12(gl_FragCoord.xy + mod(uFrame, 61.0) * 131.0) + hash12(gl_FragCoord.yx + mod(uFrame, 53.0) * 71.0) - 1.0; c += g * 0.011 * (1.0 - 0.5 * min(l, 1.0)); o = vec4(c * uFade, 1.0);
 }`;
 
 export class Pipeline {
@@ -104,7 +107,7 @@ export class Pipeline {
     this.pTaa = new Pass(TAA_FS, { ...g, uPrevViewProj: G.uPrevViewProj, uDepth: t(), uCur: t(), uHist: t(), uJit: { value: new THREE.Vector2() }, uReset: { value: 1 } });
     this.pDown = new Pass(DOWN_FS, { uSrc: t(), uFirst: { value: 0 } }); this.pUp = new Pass(UP_FS, { uSrc: t(), uBase: t(), uMixK: { value: 0.5 } });
     this.pAdd = new Pass('in vec2 vUv; out vec4 o; uniform sampler2D uSrc; uniform float uK; void main(){ o = vec4(min(texture(uSrc, vUv).rgb, vec3(3000.0)) * uK, 1.0); }', { uSrc: t(), uK: { value: 1 } }, { blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendEquation: THREE.AddEquation, transparent: true });
-    this.pFinal = new Pass(FINAL_FS, { uSrc: t(), uBloom: t(), uExposure: G.uExposure, uWhite: G.uWhite, uFrame: G.uFrame, uFade: { value: 1 }, uBloomK: { value: 0.05 }, uSat: { value: 1 }, uVig: { value: 0.4 }, uLift: { value: this.look.lift }, uGain: { value: this.look.gain }, uSunUv: { value: new THREE.Vector2() }, uShaft: { value: 0 } });
+    this.pFinal = new Pass(FINAL_FS, { uSrc: t(), uBloom: t(), uExposure: G.uExposure, uWhite: G.uWhite, uFrame: G.uFrame, uFade: { value: 1 }, uBloomK: { value: 0.05 }, uSat: { value: 1 }, uVig: { value: 0.4 }, uLift: { value: this.look.lift }, uGain: { value: this.look.gain }, uSunUv: { value: new THREE.Vector2() }, uShaft: { value: 0 }, uSoft: t() });
   }
   resize(w, h) {
     this.outW = w; this.outH = h; const W = Math.round(w * this.q.scale), H = Math.round(h * this.q.scale); this.W = W; this.H = H; for (const k of ['main', 'comp', 'ao', 'ao2', 'acc']) this[k]?.dispose(); this.hist?.forEach((t) => t.dispose()); this.mips?.forEach((t) => t.dispose()); this.ups?.forEach((t) => t.dispose());
@@ -142,7 +145,9 @@ export class Pipeline {
   }
   finish(src) {
     const r = this.r, L = this.look; let s = src; for (let i = 0; i < this.mips.length; i++) { this.pDown.u.uSrc.value = s.texture; this.pDown.u.uFirst.value = i === 0 ? 1 : 0; this.pDown.render(r, this.mips[i]); s = this.mips[i]; } let up = this.mips[this.mips.length - 1]; for (let i = this.mips.length - 2; i >= 0; i--) { this.pUp.u.uSrc.value = up.texture; this.pUp.u.uBase.value = this.mips[i].texture; this.pUp.u.uMixK.value = 0.62; this.pUp.render(r, this.ups[i]); up = this.ups[i]; }
-    const u = this.pFinal.u; u.uSrc.value = src.texture; u.uBloom.value = up.texture; u.uBloomK.value = L.bloom; u.uSat.value = L.sat; u.uVig.value = L.vig; u.uFade.value = L.fade; this.pFinal.render(r, null);
+    const u = this.pFinal.u; u.uSrc.value = src.texture; u.uBloom.value = up.texture; u.uBloomK.value = L.bloom; u.uSat.value = L.sat; u.uVig.value = L.vig; u.uFade.value = L.fade; u.uSoft.value = this.mips[1].texture;
+    { const c = this.cam, s = G.uSunDir.value, f = new THREE.Vector3(); c.getWorldDirection(f); const d = f.dot(s); const v = new THREE.Vector3().copy(c.position).addScaledVector(s, 1000).project(c); u.uSunUv.value.set(v.x * 0.5 + 0.5, v.y * 0.5 + 0.5); const off = Math.max(0, Math.abs(v.x) - 1, Math.abs(v.y) - 1), sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }; u.uShaft.value = d > 0.2 ? (L.shaft ?? 0.5) * sm(0.6, 0.0, off) * sm(-2.5, 1.0, Math.asin(s.y) * 57.3) * sm(26, 10, Math.asin(s.y) * 57.3) : 0; }
+    this.pFinal.render(r, null);
   }
   live() {
     const k = (this.frame % 8) + 1, j = [halton(k, 2) - 0.5, halton(k, 3) - 0.5]; this.r.info.reset(); this.sample(j, false); const u = this.pTaa.u, next = this.hist[this.hflip], past = this.hist[1 - this.hflip]; u.uCur.value = this.comp.texture; u.uHist.value = past.texture; u.uDepth.value = this.main.depthTexture; u.uJit.value.set(j[0], j[1]); u.uReset.value = this.cut ? 1 : 0; this.pTaa.render(this.r, next); this.hflip = 1 - this.hflip; this.finish(next); G.uPrevViewProj.value.copy(this.prevClean); this.cut = false; this.frame++;
