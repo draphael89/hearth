@@ -133,7 +133,7 @@ void main() {
     float wob = dist + (b.x > 8.0 ? 7.0 * gnoise(p / 23.0) : 0.0);
     float k = 1.0 - smoothstep(a.z, a.z + b.x, wob);
     h = mix(h, a.w, k); padK = max(padK, k);
-    float gr = b.z + 12.0 * gnoise(p / 31.0);
+    float gr = b.z + 12.0 * gnoise(p / 31.0); if (b.y > 8.5 && b.y < 10.5) gr = max(a.z * 0.96, b.z * (1.02 + 0.75 * gnoise(p / 74.0 + a.xy) + 0.42 * gnoise(p / 29.0) + 0.22 * gnoise(p / 11.0)));
     if (dist < gr) ground = b.y;
   }
   // rice terraces

@@ -1,6 +1,7 @@
 // Composed views. pos/look in metres, or at:{u,d,h} on the spiral. now = how far history has run.
 export const VIEWS = {
-  hero: { pos: [2050, 900, 3000], look: [-60, -40, 60], fov: 46, now: 1, el: 5.4, az: -1.80, light: { haze: 0.3, ev: 1.44, gold: 1.35, fill: 1.8 } },
+  hero: { pos: [2290, 1290, 2395], look: [20, -205, 90], fov: 46, now: 1, el: 7.8, az: -0.80, light: { haze: 0.35, ev: 1.58, gold: 1.22, fill: 1.6 } },
+  low_hero: { pos: [2050, 900, 3000], look: [-60, -40, 60], fov: 46, now: 1, el: 5.4, az: -1.80, light: { haze: 0.3, ev: 1.44, gold: 1.35, fill: 1.8 } },
   heroB: { pos: [2350, 900, 2650], look: [0, -120, 60], fov: 46, now: 1, el: 9, az: 2.9 },
   heroC: { pos: [-1500, 1250, 3300], look: [0, -150, 120], fov: 44, now: 1, el: 13, az: 5.6 },
   falls: { pos: [2500, 60, 1500], look: [1500, -60, 900], fov: 46, now: 1, el: 14, az: 0.9 },

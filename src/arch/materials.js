@@ -83,7 +83,7 @@ void main() {
   // where the wall meets the earth
   float foot = sat((vW.y - ground) / 1.1); s.ao *= 0.60 + 0.40 * foot; s.albedo *= 0.82 + 0.18 * foot;
   // fresh from the hands that made it: every piece arrives glowing and cools
-  float heat = exp(-max(vT.x - 0.70, 0.0) * 2.5) * step(vT.x, 5.0);
+  int kind_ = int(vC.a * 255.0 + 0.5); float heat = exp(-max(vT.x - 0.70, 0.0) * 2.5) * step(vT.x, 5.0) * (kind_ == 35 || kind_ == 27 || kind_ == 28 ? 0.12 : 1.0); /* grass, water and snow were not made by hand */
   if (heat > 0.003) {
     // it cools from the outside in: a dark skin closes over the glow, and the last heat sits in the joints
     float skin = gnoise(vU * 2.7 + vS) * 0.22 + gnoise(vU * 9.0) * 0.16 * exp(-px * 5.0) + 0.42; float open_ = smoothstep(skin - 0.34, skin + 0.40, heat);

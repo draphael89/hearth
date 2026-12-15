@@ -9,7 +9,7 @@ import { AIR, DEPTH, LIGHT_AT, PLACE, QUAD, fxMaterial, mesh, table } from './fi
 export const SMOKES = {
   hearth:  { rise: 8.5, life: 9,  w0: 0.10, w1: 1.15, thick: 0.075, wind: 0.55, curl: 0.8, col: [0.42, 0.43, 0.46] },
   chimney: { rise: 13,  life: 13, w0: 0.22, w1: 2.6,  thick: 0.24, wind: 1.15, curl: 1.6, col: [0.36, 0.35, 0.35] },
-  mill:    { rise: 62,  life: 34, w0: 1.5,  w1: 15,   thick: 0.80, wind: 2.5,  curl: 7.5, col: [0.060, 0.046, 0.036] },
+  mill:    { rise: 74,  life: 38, w0: 1.5,  w1: 17,   thick: 0.50, wind: 4.2,  curl: 8.5, col: [0.095, 0.084, 0.076] },
   steam:   { rise: 9,   life: 5,  w0: 0.35, w1: 2.5,  thick: 0.50, wind: 1.2,  curl: 1.4, col: [0.80, 0.81, 0.82] },
   incense: { rise: 2.3, life: 6,  w0: 0.016, w1: 0.20, thick: 0.20, wind: 0.10, curl: 0.30, col: [0.66, 0.67, 0.72] },
 };

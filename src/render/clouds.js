@@ -5,6 +5,7 @@ import { Pass, target } from './gl.js';
 import { NOISE } from './glsl.js';
 import { G, share } from './frame.js';
 import { MEDIUM, SKYVIEW } from './sky.js';
+import { THETA_END, BITE } from '../world/rim.js';
 
 const NOISE3 = /* glsl */`
 in vec2 vUv; out vec4 o; uniform float uSlice; uniform int uKind;
@@ -37,6 +38,7 @@ vec2 cloudTop(vec2 p) {
   float deck = mix(-880.0, -215.0, body) - (1.0 - cover) * 560.0;
   float tower = smoothstep(0.56, 0.92, c) * smoothstep(0.35, 0.95, b) * 430.0 * smoothstep(2300.0, 5200.0, r);
   float under = smoothstep(2350.0, 1800.0, r); deck = mix(deck, min(deck, -500.0), under); // keep the deck clear of the rock
+  { vec2 e = p - vec2(${(Math.cos(THETA_END + BITE * 0.5) * 2050).toFixed(1)}, ${(Math.sin(THETA_END + BITE * 0.5) * 2050).toFixed(1)}); deck = mix(deck, min(deck, -560.0), smoothstep(1500.0, 800.0, length(e))); } // and open air where the land is still being made
   return vec2(deck + tower, cover);
 }
 // Solid inside, boiling at the skin: a heap of round heads, each made of smaller ones.
@@ -73,10 +75,10 @@ void main() {
       if (p.y > top.x) { float fall = rd.y < 0.0 ? (p.y - top.x) / -rd.y * 0.62 : 260.0; t += clamp(fall, dt, dt * 14.0); continue; }
       float lod = clamp(log2(max(t, 1.0) / 2200.0), 0.0, 4.0), d = cloudDensity(p, top, lod, t < 16000.0);
       if (d > 0.002) {
-        float tau = 0.0, reach = 26.0, at = 0.0; for (int k = 0; k < 5; k++) { at += reach; vec3 q = p + uKeyDir * (at - reach * 0.5); tau += cloudDensity(q, cloudTop(q.xz), lod + float(k) * 0.4, k < 1) * reach; reach *= 1.9; } tau *= sig * 0.80;
+        float tau = 0.0, reach = 26.0, at = 0.0; for (int k = 0; k < 5; k++) { at += reach; vec3 q = p + uKeyDir * (at - reach * 0.5); tau += cloudDensity(q, cloudTop(q.xz), lod + float(k) * 0.4, k < 1) * reach; reach *= 1.9; } tau *= sig * 1.15;
         float h = sat((p.y - CB) / (top.x - CB)); float sun = exp(-tau) * phase + exp(-tau * 0.26) * mix(phase, 0.0796, 0.6) * 0.52 + exp(-tau * 0.07) * 0.034; float pow_ = 1.0 - 0.6 * exp(-d * 6.0) * sat(0.65 - nu);
         float ds = discShade(p, uKeyDir); vec3 amb = mix(side * 0.42, up * 1.05, pow(h, 1.6)) * (1.0 - 0.35 * d) * mix(0.62, 1.0, ds);
-        vec3 s = uKeyCol * sun * pow_ * 2.0 * ds + amb * 0.60;
+        vec3 s = uKeyCol * sun * pow_ * 2.35 * ds + amb * vec3(0.50, 0.565, 0.70);
         float rr = length(p.xz); s += uGlowTotal * uGlowAmt * exp(-max(rr - 1600.0, 0.0) / 620.0) * exp(-max(-150.0 - p.y, 0.0) / 420.0) * (0.3 + 0.7 * h) * 0.045;
         float e = d * sig * (t > 9000.0 ? 1.5 : 1.0), st = exp(-e * dt); light += thr * s * (1.0 - st); ww += thr * (1.0 - st) * t; wt += thr * (1.0 - st); thr *= st;
       } else dt *= 1.5;
@@ -86,7 +88,9 @@ void main() {
   float mean = wt > 1e-4 ? ww / wt : min(scene, 70000.0);
   // far cloud melts into the sky it meets
   float hz = 1.0 - exp(-pow(mean / 27000.0, 1.35)); vec3 sk = skyRadiance(normalize(vec3(rd.x, max(rd.y, 0.004), rd.z)), uCamPos.y) * uSunE + uNightSky; light = mix(light, sk * (1.0 - thr), hz);
-  if (rd.y < 0.0 && scene > 5e5) { float under = thr; vec3 deep = up_(); float lum = dot(sk, vec3(0.2126, 0.7152, 0.0722)); deep = mix(deep, vec3(0.21, 0.37, 0.68) * lum, 0.72); light += under * mix(deep * 0.62, sk, pow(sat(1.0 + rd.y * 3.2), 2.2)); thr = 0.0; }
+  if (rd.y < 0.0 && scene > 5e5) { float under = thr; vec3 deep = up_(); float lum = dot(sk, vec3(0.2126, 0.7152, 0.0722)); deep = mix(deep, vec3(0.21, 0.37, 0.68) * lum, 0.72);
+    { float tl = (uCamPos.y + 3400.0) / max(-rd.y, 1e-3); vec2 q = uCamPos.xz + rd.xz * tl + uCloudDrift.xz * 0.4; vec4 w = textureLod(uWeather, q / 41000.0 + 0.37, 0.0); vec2 k = q + (w.zx - 0.5) * 3000.0; float h = textureLod(uTops, k / 15000.0 + 0.2, 0.0).r, h1 = textureLod(uTops, (k + uKeyDir.xz * 260.0) / 15000.0 + 0.2, 0.0).r, f = textureLod(uTops, k / 4300.0 + 0.6, 0.0).r; float veil = smoothstep(0.20, 0.62, h * 0.72 + f * 0.22 + (w.r - 0.5) * 0.9) * exp(-tl / 30000.0);
+      float lit = sat(0.52 + (h - h1) * 3.2 + (f - 0.4) * 0.35); vec3 cl = mix(deep * 1.25 + sk * 0.10, uKeyCol * 0.115 + sk * 0.30, lit); float ds = discShade(vec3(q.x - uCloudDrift.x * 0.4, -3400.0, q.y - uCloudDrift.z * 0.4), uKeyDir); deep = mix(deep, cl * mix(0.55, 1.0, ds), veil * 0.86); } light += under * mix(deep * 0.62, sk, pow(sat(1.0 + rd.y * 3.2), 2.2)); thr = 0.0; }
   oC = vec4(light, thr); oD = vec4(mean, min(scene, 1e5), 0.0, 0.0);
 }`.replace('up_()', 'texelFetch(uAmbient, ivec2(0, 0), 0).rgb * uSunE / PI * vec3(0.45, 0.62, 0.9)');
 const STEADY_FS = /* glsl */`
@@ -116,7 +120,7 @@ export class Clouds {
     this.body = vol(128, 0); this.detail = vol(48, 1);
     const w = new THREE.WebGLRenderTarget(512, 512, { type: THREE.HalfFloatType, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }); w.texture.wrapS = w.texture.wrapT = THREE.RepeatWrapping; bake.u.uKind.value = 2; bake.render(renderer, w);
     const tp = new THREE.WebGLRenderTarget(1024, 1024, { type: THREE.HalfFloatType, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }); tp.texture.wrapS = tp.texture.wrapT = THREE.RepeatWrapping; bake.u.uKind.value = 3; bake.render(renderer, tp);
-    this.u = { uTops: { value: tp.texture }, uBody: { value: this.body }, uDetail: { value: this.detail }, uWeather: { value: w.texture }, uCloudDrift: { value: new THREE.Vector3() }, uCloudCover: { value: 0.13 } };
+    this.u = { uTops: { value: tp.texture }, uBody: { value: this.body }, uDetail: { value: this.detail }, uWeather: { value: w.texture }, uCloudDrift: { value: new THREE.Vector3() }, uCloudCover: { value: 0.165 } };
     this.march = new Pass(MARCH_FS, { ...this.u, ...share('uAmbient', 'uInvViewProj', 'uCamPos', 'uKeyDir', 'uKeyCol', 'uNightSky', 'uNear', 'uFar', 'uFrame', 'uSunE', 'uMie', 'uSkyView', 'uSunDir', 'uGlowTotal', 'uGlowAmt'), uDepth: { value: null }, uSteps: { value: 110 } });
     this.steady = new Pass(STEADY_FS, { uRaw: { value: null }, uRawD: { value: null }, uPast: { value: null }, uReset: { value: 1 }, ...share('uInvViewProj', 'uPrevViewProj', 'uCamPos') });
     this.flip = 0; this.reset = true;
