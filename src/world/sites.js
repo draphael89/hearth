@@ -96,7 +96,7 @@ export const SITES = [
   S('dishes', 'The Listeners', 'New Mexico', 1980, 0.9640, 110, 64, 'Twenty-seven ears, turned up to the dark, in case.', { g: 'dirt', lift: 5 }),
   S('yourhouse', 'A House', 'Here', 2026, 0.9715, -56, 22, 'One window is still lit. Somebody is awake.', { g: 'lawn', gr: 40, lift: 5 }),
   // ---- The Unbuilt
-  S('lastfire', 'The Newest Hearth', 'Not yet', 2100, 0.9930, -44, 17, 'Somebody like you is keeping a fire. It is the same fire.', { g: 'lawn', gr: 34, lift: 6, blend: 30 }),
+  S('lastfire', 'The Newest Hearth', 'Not yet', 2100, 0.9930, -44, 17, 'Somebody like you is keeping a fire. It is the same fire.', { g: 'lawn', gr: 34, lift: 6, blend: 30, span: 0.004 }),
 ];
 // Keep every level ground clear of the river bank, however the river happens to bend there.
 const bank = (x, z, u0) => { let e = 1e9; for (let u = u0 - 0.03; u < u0 + 0.03; u += 0.0006) { const [a, b] = place(u, 0); e = Math.min(e, Math.hypot(a - x, b - z) - riverWidth(u)); } return e; };
