@@ -9,8 +9,8 @@ import { place, riverWidth, uAtYear } from './time.js';
 import { rng, clamp, lerp } from '../core/math.js';
 
 export const PER = 100000;
-export const CORE = new THREE.Vector3(-0.30, 0.50, -0.81).normalize();      // where the heart of the Milky Way will be
-export const BAND = new THREE.Vector3().crossVectors(CORE, new THREE.Vector3(0.80, 0.52, 0.02)).normalize();
+export const CORE = new THREE.Vector3(0.66, 0.50, -0.56).normalize();      // where the heart of the Milky Way will be
+export const BAND = new THREE.Vector3().crossVectors(CORE, new THREE.Vector3(0.50, 0.62, 0.60)).normalize();
 export class Lives {
   constructor(field, share_ = 1) {
     const n = this.n = Math.floor(EVER / PER * share_), pos = new Float32Array(n * 3), aux = new Float32Array(n * 2), r = rng(117); this.pos = pos; this.aux = aux; this.share = share_;
