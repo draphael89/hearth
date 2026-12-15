@@ -13,7 +13,7 @@ const PEOPLE = [0, 0.02, 0.30, 0.42, 0.46, 0.46, 0.52, 0.70, 0.16, 0.74, 0.06];
 const ROAD = [0, 0, 0, 0, 1, 2, 2, 2, 2, 3, 4], WIDE = [1.2, 1.4, 2.0, 2.8, 4.4, 4.0, 4.6, 6.0, 5.0, 9.5, 6];
 // how much town each real place gathers round itself (others: 0.45)
 // ground that stays open: a radius round a place, or along and across a bridge
-const KEEP = { favela: 90, dishes: 140, samarra: 84, goree: 62, goldengate: [-140, 296, 20], brooklynbridge: [-206, 220, 16], giza: 156 };
+const KEEP = { favela: 90, dishes: 140, samarra: 84, goree: 62, goldengate: [-140, 296, 20], brooklynbridge: [-206, 220, 16], ironbridge: [-70, 70, 30], giza: 156 };
 const PULL = { firstfire: 0, raft: 0, chauvet: 0, mammothhouse: 0.25, gobekli: 0.1, carnac: 0, newgrange: 0.1, stonehenge: -0.6, giza: 0.35, abusimbel: 0, olmec: 0.2, sanchi: 0.2, petra: 0.1, greatwall: 0, pontdugard: 0.3, tikal: -0.2, borobudur: -0.2, terraces: -0.3, zimbabwe: 0.1, angkor: 0.1, lalibela: 0.2, machupicchu: -0.5, moai: -0.5, goree: 0.1, windmills: -0.2, neuschwanstein: 0, flyer: -0.8, trenches: -1.5, poppies: -1.5, stelae: 0.3, saturn: -1, dishes: -1.2, yourhouse: -0.4, lastfire: -2, florence: 0.8, colosseum: 0.8, hagiasophia: 0.8, babylon: 0.7, ur: 0.7, mohenjo: 0.6, westminster: 0.9, mills: 0.9, eiffel: 0.9, sagrada: 0.8, globe: 0.7, stbasil: 0.6, forbiddencity: 0.7, himeji: 0.6, chartres: 0.7, carcassonne: 0.2, downtown: 1.2, megacity: 1.2, harbour: 0.8, tenochtitlan: 0.5, brooklynbridge: 0.8, crystalpalace: 0.6, dome: 0.5, berlin: 0.8, opera: 0.5, favela: 0.4 };
 const chapter = (u) => { const i = CHAPTERS.findIndex((c) => u < c.u[1]); return i < 0 ? CHAPTERS.length - 1 : i; };
 const PX = 4096, OCC = 2048;
