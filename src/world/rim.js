@@ -36,8 +36,8 @@ export function buildRim(field) {
     const lump = fbm(c * 3 + 20, s * 3 + 20, 4, 7), lump2 = fbm(c * 9 + 20, s * 9 + 20, 4, 8), deepen = 0.62 + 0.62 * lump + 0.22 * lump2;
     for (let i = 0; i <= NR; i++) {
       const q = i / NR, k = (j * (NR + 1) + i); let r, y;
-      const cliff = 0.26; if (q < cliff) { const e = q / cliff; y = top - e * (58 + 50 * lump); r = r0 - 6 * smooth(0, 0.15, e) - 34 * Math.pow(e, 1.7); }
-      else { const e = (q - cliff) / (1 - cliff); const yb = top - (58 + 50 * lump); y = yb - Math.pow(e, 1.12) * 780 * deepen * (0.35 + 0.65 * Math.sin(Math.min(e * 1.25, 1) * Math.PI / 2)); r = (r0 - 40) * Math.pow(1 - e, 0.62 + 0.22 * lump2); }
+      const cliff = 0.26; if (q < cliff) { const e = q / cliff; y = top - e * (140 + 100 * lump); r = r0 - 6 * smooth(0, 0.15, e) - 48 * Math.pow(e, 1.5); }
+      else { const e = (q - cliff) / (1 - cliff); const yb = top - (140 + 100 * lump); y = yb - Math.pow(e, 1.12) * 780 * deepen * (0.35 + 0.65 * Math.sin(Math.min(e * 1.25, 1) * Math.PI / 2)); r = (r0 - 54) * Math.pow(1 - e, 0.62 + 0.22 * lump2); }
       const nz = fbm(c * r / 95 + 60, s * r / 95 + y / 60 + 60, 5, 5) - 0.5, nb = fbm(t * 60, y / 17, 3, 6) - 0.5; const amp = smooth(0, 0.05, q) * lerp(30, 95, smooth(0.2, 0.7, q)); r = Math.max(0, r + nz * amp * 2 + nb * 12 * smooth(0, 0.04, q)); if (q > 0.3) y += nz * 130 * smooth(0.3, 0.6, q);
       pos[k * 3] = c * r; pos[k * 3 + 1] = y; pos[k * 3 + 2] = s * r; aux[k * 2] = q; aux[k * 2 + 1] = top - y;
       if (j < NA && i < NR) { const a = k, b = k + NR + 1; idx.push(a, b, a + 1, b, b + 1, a + 1); }
