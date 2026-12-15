@@ -28,18 +28,19 @@ const float CB = ${BASE.toFixed(1)}, CT = ${TOP.toFixed(1)};
 // Height of the cloud tops over a place: a rolling deck, with towers that stand clear of the disc.
 vec2 cloudTop(vec2 p) {
   vec2 q = p + uCloudDrift.xz; float r = length(p);
-  vec4 a = textureLod(uWeather, q / 26000.0 + 0.13, 0.0), b = textureLod(uWeather, q / 7200.0 + vec2(0.37, 0.61), 0.0);
+  vec4 a = textureLod(uWeather, q / 26000.0 + 0.13, 0.0); vec2 w = (a.zx - 0.5) * 2600.0; mat2 R = mat2(0.80, 0.60, -0.60, 0.80);
+  vec4 b = textureLod(uWeather, (q + w) / 9800.0 + vec2(0.37, 0.61), 0.0), c = textureLod(uWeather, R * (q - w * 0.6) / 17500.0 + vec2(0.71, 0.23), 0.0);
   float out_ = smoothstep(2100.0, 5200.0, r), big = smoothstep(0.42, 0.86, a.z) ;
-  float deck = mix(-640.0, -285.0, b.g * 0.72 + a.r * 0.36) + 60.0 * (b.a - 0.5);
-  float tower = big * smoothstep(0.50, 0.95, b.g) * 560.0 * out_;
+  float calm = smoothstep(0.35, 0.75, c.r); float lumps = mix(b.g, c.g, 0.45 + 0.3 * calm); float deck = mix(-690.0, -262.0, sat(lumps * mix(0.95, 0.45, calm) + a.r * 0.30)) + mix(90.0, 20.0, calm) * (b.a - 0.5);
+  float tower = big * smoothstep(0.42, 0.90, lumps) * 620.0 * out_;
   float under = smoothstep(2260.0, 1750.0, r);             // keep the deck clear of the rock
   deck = mix(deck, min(deck, -470.0), under);
-  float cover = smoothstep(0.10, 0.48, a.r * 0.65 + b.r * 0.55 + uCloudCover);
+  float cover = smoothstep(0.10, 0.48, a.r * 0.55 + b.r * 0.35 + c.r * 0.35 + uCloudCover);
   return vec2(deck + tower, cover);
 }
 float cloudDensity(vec3 p, vec2 top, float lod, bool fine) {
   float h = (p.y - CB) / (top.x - CB); if (h <= 0.0 || h >= 1.0) return 0.0;
-  vec3 q = p + uCloudDrift; vec4 n = textureLod(uBody, q / 1650.0, lod);
+  vec3 q = p + uCloudDrift; vec4 n = textureLod(uBody, q / 2150.0 + vec3(0.0, 0.0, 0.07) * sin(q.x / 5100.0), lod);
   float shape = n.r * 0.62 + n.g * 0.26 + n.b * 0.12;
   float prof = 1.0 - smoothstep(0.50, 1.0, h); float d = shape - mix(0.78, 0.30, prof * top.y) ; d /= 0.30;
   if (d <= 0.0) return 0.0;
