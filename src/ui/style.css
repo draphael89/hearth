@@ -5,7 +5,7 @@
 #ui button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0;text-align:left}
 #ui :focus-visible{outline:2px solid var(--ember);outline-offset:4px;border-radius:3px}
 #ui [hidden]{display:none!important}
-#words{position:absolute;inset:0;width:100%;height:100%}
+#words{position:absolute;inset:0;width:100%;height:100%;transition:transform .5s}#words.up{transform:translateY(-52px)}
 .veil{position:absolute;inset:0;background:#05060a;opacity:0;transition:opacity 1.1s}
 .veil.on{opacity:1}
 #ui .ages button{font-size:16px}

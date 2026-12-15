@@ -4,7 +4,7 @@ import { clamp, lerp, smooth } from '../core/math.js';
 const D = Math.PI / 180;
 export class Rig {
   constructor(app, el) {
-    this.app = app; this.to = { x: 60, y: 0, z: 120, yaw: 0.62, pitch: 24, dist: 3700 }; this.at = { ...this.to }; this.fov = 44; this.trip = null; this.keys = new Set(); this.active = false; this.idle = 0; const ptr = new Map(); let mode = null, pinch = 0;
+    this.app = app; this.to = { x: -60, y: 0, z: 60, yaw: 0.622, pitch: 14.4, dist: 3700 }; this.at = { ...this.to }; this.fov = 44; this.trip = null; this.keys = new Set(); this.active = false; this.idle = 0; const ptr = new Map(); let mode = null, pinch = 0;
     const down = (e) => { if (!this.active) return; el.setPointerCapture(e.pointerId); ptr.set(e.pointerId, [e.clientX, e.clientY]); mode = e.button === 2 || e.shiftKey ? 'pan' : 'turn'; this.trip = null; this.idle = 0; this.moved = 0; if (ptr.size === 2) pinch = this.span(ptr); };
     const move = (e) => { if (!this.active || !ptr.has(e.pointerId)) return; const p = ptr.get(e.pointerId), dx = e.clientX - p[0], dy = e.clientY - p[1]; ptr.set(e.pointerId, [e.clientX, e.clientY]); this.moved += Math.abs(dx) + Math.abs(dy); this.idle = 0; if (ptr.size === 2) { const s = this.span(ptr); this.zoom(pinch / Math.max(s, 1)); pinch = s; this.pan(dx * 0.5, dy * 0.5); } else if (mode === 'pan') this.pan(dx, dy); else { this.to.yaw -= dx * 0.0052; this.to.pitch = clamp(this.to.pitch + dy * 0.22, 1.5, 88); } };
     const up = (e) => { ptr.delete(e.pointerId); }; el.addEventListener('pointerdown', down); el.addEventListener('pointermove', move); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); el.addEventListener('contextmenu', (e) => e.preventDefault());
