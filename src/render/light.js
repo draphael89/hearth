@@ -1,0 +1,19 @@
+// The day. Sun and moon positions, and the one hand-set curve in the whole renderer: how wide the eye opens.
+import * as THREE from 'three';
+import { G } from './frame.js';
+import { sunTransmittance } from './sky.js';
+import { clamp, lerp, smooth } from '../core/math.js';
+
+const key = (x, pts) => { for (let i = 1; i < pts.length; i++) if (x <= pts[i][0]) { const a = pts[i - 1], b = pts[i], t = smooth(0, 1, (x - a[0]) / (b[0] - a[0])); return lerp(a[1], b[1], clamp(t)); } return pts[pts.length - 1][1]; };
+// elevation (deg) -> exposure
+const EXPOSURE = [[-18, 5.5], [-10, 3.8], [-5, 1.7], [-2, 0.85], [1, 0.56], [5, 0.40], [14, 0.29], [30, 0.22], [70, 0.19]];
+export const HEADING = 2.35;   // compass bearing of sunrise, radians
+// hour 0..24 -> sun. Noon is kept low enough to model form; the sun swings round the disc during the day.
+export function sunAt(hour) { const a = ((hour - 6) / 12) * Math.PI, el = Math.sin(a) * 52, az = HEADING + ((hour - 6) / 12) * Math.PI * 0.92; return { el, az }; }
+export function setLight(el, az, opt = {}) {
+  const e = (el * Math.PI) / 180; const sun = G.uSunDir.value.set(Math.cos(e) * Math.cos(az), Math.sin(e), Math.cos(e) * Math.sin(az));
+  const mel = ((opt.moonEl ?? clamp(14 - el * 1.1, -30, 46)) * Math.PI) / 180, maz = opt.moonAz ?? az + Math.PI * 0.86; const moon = G.uMoonDir.value.set(Math.cos(mel) * Math.cos(maz), Math.sin(mel), Math.cos(mel) * Math.sin(maz));
+  const T = sunTransmittance(sun.y), E = G.uSunE.value; const sc = G.uSunCol.value.set(T[0] * E, T[1] * E, T[2] * E); const night = G.uNight.value = smooth(-1, -11, el); const moonK = smooth(-3.5, -9, el) * smooth(-0.02, 0.15, moon.y) * (opt.moon ?? 1); const mc = G.uMoonCol.value.set(0.30, 0.40, 0.62).multiplyScalar(moonK * 0.62);
+  const dayKey = el > -3.2; G.uKeyDir.value.copy(dayKey ? sun : moon); if (dayKey && sun.y < 0.012) { G.uKeyDir.value.y = 0.012; G.uKeyDir.value.normalize(); } G.uKeyCol.value.copy(dayKey ? sc : mc);
+  const n = smooth(1, -9, el); G.uNightSky.value.set(0.0052, 0.0085, 0.0195).multiplyScalar(n * (opt.nightSky ?? 1)); G.uExposure.value = key(el, EXPOSURE) * (opt.ev ?? 1); G.uLamp.value = smooth(5, -4, el); G.uGlowAmt.value = G.uLamp.value; G.uHaze.value = opt.haze ?? lerp(1.0, 1.5, smooth(14, 0, Math.abs(el)));
+}

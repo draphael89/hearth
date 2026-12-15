@@ -1,0 +1,41 @@
+import * as THREE from 'three';
+import { Pipeline } from './render/pipeline.js';
+import { G } from './render/frame.js';
+import { setLight, sunAt } from './render/light.js';
+import { Field, FIELD_EXTENT } from './world/field.js';
+import { Terrain } from './world/terrain.js';
+import { buildRim } from './world/rim.js';
+import { buildWater, buildRimfall } from './world/water.js';
+import { place, riverLevel } from './world/time.js';
+import { PADS, SITE, SITES } from './world/sites.js';
+import { Wonders } from './world/build.js';
+import { Life } from './life/index.js';
+import { HOUSES } from './wonders/index.js';
+import { Kit, instance } from './arch/kit.js';
+import { archMaterial } from './arch/materials.js';
+
+const params = new URLSearchParams(location.search);
+export async function boot() {
+  const t0 = performance.now(); const canvas = document.getElementById('c'); const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, powerPreference: 'high-performance', stencil: false, depth: false }); renderer.outputColorSpace = THREE.LinearSRGBColorSpace; renderer.autoClear = false;
+  const pipe = new Pipeline(renderer, params.get('q') || 'high');
+  const field = new Field(renderer, PADS); G.uField.value = field.tex; G.uMask.value = field.mask; G.uLandN.value = field.normal;
+  const blank = new THREE.DataTexture(new Uint8Array(4), 1, 1); blank.needsUpdate = true; G.uPaint.value = blank; G.uGlow.value = blank;
+  const terrain = new Terrain(); pipe.world.add(terrain.group); pipe.world.add(buildRim(field)); pipe.world.add(buildWater(field)); const fall = buildRimfall(field); pipe.fx.add(fall); const only = params.get('only')?.split(','); const wonders = new Wonders(field, only); pipe.world.add(wonders.group);
+  const life = new Life({ field, G, SITES, wonders, place, quality: params.get('q') || 'high' }, pipe, params.get('life')?.split(','));
+  if (params.has('houses')) houseRow(pipe, field, HOUSES, params.get('houses'));
+  const eye = new THREE.Vector3(); pipe.onPass = (kind, cam, i, rad) => { G.uPass.value = kind === 'shadow' ? 1 : 0; terrain.select(cam, pipe.cam.position, kind); wonders.select(cam, pipe.cam.position, kind, G.uNow.value, rad); life.select(cam, pipe.cam.position, kind, G.uNow.value, rad); };
+  const app = { pipe, field, wonders, life, SITES, renderer, G, view: { pos: new THREE.Vector3(1500, 1350, 3300), look: new THREE.Vector3(0, -60, 200), fov: 42 }, light: { hour: 17 } };
+  app.size = (w, h) => { renderer.setPixelRatio(1); renderer.setSize(w, h, false); pipe.resize(w, h); fall.material.uniforms.uDepthT.value = pipe.main.depthTexture; };
+  app.prepare = () => { life.update(G.uTime.value, G.uNow.value); const v = app.view; const g = field.height(v.pos.x, v.pos.z), hd = Math.hypot(v.pos.x, v.pos.z); const above = hd < 2050 ? Math.max(1, v.pos.y - g) : Math.max(5, Math.hypot(Math.max(0, hd - 2000), v.pos.y)); pipe.nearest = above * 0.6; pipe.setView(v, Math.min(40, Math.max(0.25, above * 0.03))); const L = app.light; if (L.el !== undefined) setLight(L.el, L.az ?? 2.4, L); else { const s = sunAt(L.hour); setLight(s.el, s.az, L); } };
+  const spot = (a) => { const [x, z] = place(a.u, a.d || 0); const g = Math.max(field.height(x, z), field.water(x, z) ?? -99); return new THREE.Vector3(x, a.y ?? g + (a.h || 0), z); };
+  // orbit a wonder: yaw 0 looks at its front, pitch in degrees, zoom 1 fits it
+  app.orbit = (id, yaw = 30, pitch = 18, zoom = 1, o = {}) => { const s = SITE[id], it = wonders.items.filter((i) => i.site === s); const R = it.length ? Math.max(...it.map((i) => i.r - 12)) : Math.max(s.r, 20), c = it.length ? it[0].c.clone() : new THREE.Vector3(s.x, s.h + 8, s.z); if (o.lookY !== undefined) c.y = s.h + o.lookY; const a = s.yaw + (yaw * Math.PI) / 180, p = (pitch * Math.PI) / 180, fov = o.fov || 38, D = (R * 1.02) / Math.sin((fov * Math.PI) / 360) / zoom; const pos = c.clone().add(new THREE.Vector3(Math.sin(a) * Math.cos(p), Math.sin(p), Math.cos(a) * Math.cos(p)).multiplyScalar(D)); pos.y = Math.max(pos.y, field.height(pos.x, pos.z) + 1.6); return { pos: pos.toArray(), look: c.toArray(), fov }; };
+  app.setView = (v) => { app.view = { pos: v.at ? spot(v.at) : new THREE.Vector3(...v.pos), look: v.to ? spot(v.to) : new THREE.Vector3(...v.look), fov: v.fov }; G.uNow.value = v.now ?? 1; if (v.time !== undefined) G.uTime.value = v.time; app.light = v.hour !== undefined ? { hour: v.hour } : { el: v.el ?? 12, az: v.az ?? 3.9, ...(v.light || {}) }; };
+  app.shot = (n = 16) => { app.prepare(); pipe.still(n); return canvas.toDataURL('image/jpeg', 0.93); };
+  app.live = () => { app.prepare(); pipe.live(); };
+  app.bootMs = performance.now() - t0; return app;
+}
+// For looking at ordinary houses: sets every design out in a row at Giza's level ground.  ?houses=1 or ?houses=id,id
+function houseRow(pipe, field, list, which) { const s = SITE.giza; const L = which === '1' ? list : list.filter((h) => which.split(',').includes(h.id)); L.forEach((h, i) => { const k = new Kit(i + 5); h.build(k, k.r); const o = k.finish(); console.log('house', h.id, o.tris, 'tris'); const per = Math.ceil(Math.sqrt(L.length * 2)), cx = (i % per) - (per - 1) / 2, cz = Math.floor(i / per); const c = Math.cos(s.yaw), n = Math.sin(s.yaw), lx = cx * 17, lz = 20 - cz * 18; for (const g of [o.solid, o.detail]) if (g) { instance(g, [{ x: s.x + c * lx + n * lz, y: s.h, z: s.z - n * lx + c * lz, yaw: s.yaw, birth: 0, span: 0.01, seed: 0.3, lit: 0.7 }]); const m = new THREE.Mesh(g, archMaterial()); m.frustumCulled = false; pipe.world.add(m); } }); }
+window.HEARTH_BOOT = boot();
+window.HEARTH_BOOT.then((app) => { window.HEARTH = app; if (!params.has('harness')) { const fit = () => app.size(innerWidth, innerHeight); fit(); addEventListener('resize', fit); let last = performance.now(); const loop = (t) => { G.uTime.value += Math.min(0.05, (t - last) / 1000); last = t; app.live(); requestAnimationFrame(loop); }; requestAnimationFrame(loop); } window.READY = true; }).catch((e) => { console.error(e.stack || e); window.FAILED = String(e.stack || e); });

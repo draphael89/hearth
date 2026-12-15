@@ -1,0 +1,88 @@
+// The ground. Wild until time reaches it; then fields, roads, terraces, sand, snow and streets.
+import * as THREE from 'three';
+import { raw } from '../render/gl.js';
+import { NOISE } from '../render/glsl.js';
+import { LIT, GOUT, litUniforms } from '../render/lit.js';
+import { G, share } from '../render/frame.js';
+import { CHAPTER_GLSL, LAND_GLSL, FIELD_EXTENT } from './field.js';
+import { SPIRAL_GLSL, DISC_R } from './time.js';
+import { LAND } from './eras.js';
+
+const v3 = (k) => `const vec3 C_${k.toUpperCase()}[${LAND.length}] = vec3[${LAND.length}](${LAND.map((l) => `vec3(${l[k].map((x) => x.toFixed(4)).join(',')})`).join(',')});\n`;
+export const PALETTE_GLSL = v3('grass') + v3('dry') + v3('soil') + v3('rock');
+// Ground codes used by pads.
+export const GROUND = { none: 0, sand: 1, paving: 2, lawn: 3, jungle: 4, snow: 5, dirt: 6, terrace: 7, concrete: 8, poppies: 9, mud: 10, cobble: 11, savanna: 12, blossom: 13 };
+
+const VS = /* glsl */`
+in vec3 position; in vec4 chunk; uniform mat4 uViewProj; uniform sampler2D uField; uniform float uExtent; out vec3 vW;
+void main() { vec2 p = chunk.xy + position.xz * chunk.z; float h = textureLod(uField, p / uExtent + 0.5, 0.0).x; vW = vec3(p.x, h - position.y * chunk.w, p.y); gl_Position = uViewProj * vec4(vW, 1.0); }`;
+export const GROUND_FS = /* glsl */`
+uniform sampler2D uField, uMask, uLandN, uPaint, uRim; uniform float uPass, uFrontAmt;
+mat2 rot(float a) { float c = cos(a), s = sin(a); return mat2(c, -s, s, c); }
+vec3 cropColor(float h, float ci) {
+  vec3 wheat = vec3(0.50, 0.335, 0.085), green = vec3(0.115, 0.20, 0.035), young = vec3(0.20, 0.30, 0.055), plough = vec3(0.17, 0.095, 0.05), rape = vec3(0.60, 0.46, 0.03), lav = vec3(0.23, 0.16, 0.34), barley = vec3(0.42, 0.36, 0.13);
+  float late = step(4.6, ci); if (h < 0.22) return wheat; if (h < 0.42) return green; if (h < 0.56) return young; if (h < 0.68) return plough; if (h < 0.80) return barley; if (h < 0.90) return late > 0.5 ? rape : wheat; return late > 0.5 ? lav : green;
+}
+void main() {
+  vec2 p = vW.xz; float r = length(p); float th = atan(p.y, p.x); float rim = textureLod(uRim, vec2(fract(th / 6.2831853), 0.5), 0.0).r; if (r > rim) discard; if (uPass > 0.5) return;
+  vec2 uv = p / uExtent + 0.5; vec4 F = textureLod(uField, uv, 0.0), M = textureLod(uMask, uv, 0.0), L = textureLod(uLandN, uv, 0.0); float dist = length(uCamPos - vW); float px = dist * 0.0011;
+  float h = vW.y, u = F.y, d = F.z, ci = chapterIndex(clamp(u, 0.0, 1.0)); float lived = smoothstep(0.0, 0.007, uNow - u - 0.002 * gnoise(p / 40.0)) * step(0.0, u); 
+  // relief finer than the height map
+  float k1 = exp(-px * 0.9), k2 = exp(-px * 5.0); vec2 e = vec2(max(0.25, px), 0.0); float steep = length(L.xy);
+  float amp = mix(0.10, 1.5, smoothstep(0.35, 1.1, steep)); 
+  #define DET(q) (ridged((q) / 21.0, 3) * 2.2 * k1 * amp + fbm((q) / 3.1, 3) * 0.42 * k2 * (0.25 + amp))
+  float dt0 = DET(p); vec2 dg = vec2(DET(p + e.xy) - dt0, DET(p + e.yx) - dt0) / e.x; vec3 n = normalize(vec3(-L.x - dg.x, 1.0, -L.y - dg.y)); float slope = 1.0 - n.y;
+  float n1 = fbm(p / 64.0, 4), n2 = fbm(p / 11.0 + 5.0, 3) * exp(-px * 0.5), n3 = gnoise(p * 1.7) * exp(-px * 3.0), n4 = fbm(p / 310.0 + 31.0, 3);
+  vec3 grass = PICK(C_GRASS, ci), dry = PICK(C_DRY, ci), soil = PICK(C_SOIL, ci), rock = PICK(C_ROCK, ci);
+  // --- wild land
+  vec3 c = mix(grass, dry, smoothstep(-0.16, 0.30, n1 + n4 * 0.7 + 0.35 * n2)); c = mix(c, soil, smoothstep(0.20, 0.46, n2 * 0.8 + n1 * 0.55 - 0.02) * 0.6); c *= 1.0 + 0.30 * n2 + 0.22 * n3; c = mix(c, c * vec3(0.46, 0.56, 0.46), M.g * 0.72);
+  // the river's green: life follows water
+  float near = exp(-pow(abs(d) / 92.0, 2.0)); vec3 lush = mix(vec3(0.088, 0.155, 0.030), vec3(0.16, 0.24, 0.05), sat(n2 + 0.5)); float sandA = PICK(L_SAND, ci);
+  vec3 dune = vec3(0.60, 0.41, 0.215) * (1.0 + 0.12 * n1); float rip = sin((p.x * 0.8 + p.y * 0.5) * 2.4 + 5.0 * gnoise(p / 9.0)) * exp(-px * 4.0); dune *= 1.0 + 0.05 * rip; float desert = sat(sandA * 1.5 - near * 1.5 - 0.1 + 0.3 * n1) * step(0.0, u); c = mix(c, dune, smoothstep(0.3, 0.62, desert)); c = mix(c, lush, near * (0.30 + 0.62 * sandA) * step(0.0, u));
+  // rock, scree, snow
+  float rk = smoothstep(0.16, 0.36, slope + 0.09 * n2 + 0.05 * n1); float str = sin(h * 0.55 + 6.0 * fbm(p / 80.0, 2)) * 0.5 + 0.5; vec3 rc = rock * (0.60 + 0.42 * str) * (0.80 + 0.55 * sat(dt0 * 0.24 + 0.28)); rc = mix(rc, rc * vec3(0.72, 0.82, 0.58), smoothstep(0.0, 0.35, n1) * 0.5); c = mix(c, rc, rk);
+  float ub = d > 0.0 ? u : u - 1.0 / TURNS; float cs = chapterIndex(clamp(ub, 0.0, 1.0)); float sl = mix(PICK(L_SNOW, cs), PICK(L_SNOW, ci), 0.35); if (r < 330.0) sl = mix(155.0, sl, smoothstep(230.0, 330.0, r)); float snow = smoothstep(sl - 14.0, sl + 26.0, h + 40.0 * n1 + 14.0 * n2) * smoothstep(0.52, 0.28, slope); 
+  // --- cultivated land
+  float fl = M.r * lived * smoothstep(0.30, 0.12, slope) * (1.0 - smoothstep(0.35, 0.7, desert)); float rough = 0.95; float fieldK = smoothstep(0.42, 0.58, fl);
+  if (fieldK > 0.0) { vec4 z = cell(p / 155.0 + 0.25 * vec2(n1, n4)); mat2 R = rot(floor(z.z * 6.0) * 0.5236 + z.w * 0.2); vec2 q = R * p; vec2 sz = mix(vec2(19.0, 42.0), vec2(36.0, 66.0), z.w); vec2 id = floor(q / sz); id.x += floor(hash12(vec2(id.y, z.z * 99.0)) * 3.0); vec2 f = fract(q / sz); float hh = hash12(id + z.zw * 37.0); vec3 cc = cropColor(hh, ci); float row = sin(q.x * 3.9) ; cc *= 1.0 + 0.20 * row * exp(-px * 2.2) + 0.16 * n2 + 0.12 * (hash12(id + 5.0) - 0.5); vec2 ed = min(f, 1.0 - f) * sz; float edge = min(ed.x, ed.y); float zb = (z.y - z.x) * 155.0 * 0.5; edge = min(edge, zb); vec3 hedge = ci > 4.5 ? vec3(0.055, 0.085, 0.022) : vec3(0.26, 0.19, 0.10); cc = mix(hedge, cc, smoothstep(0.7, 1.5 + px, edge)); c = mix(c, cc, fieldK); }
+  // --- the named ground of real places
+  vec2 jp = p + 5.0 * vec2(gnoise(p / 7.0), gnoise(p / 7.0 + 30.0)); int gt = int(texelFetch(uMask, ivec2(clamp(jp / uExtent + 0.5, 0.0, 0.9999) * vec2(textureSize(uMask, 0))), 0).b * 15.0 + 0.5); float gk = lived; 
+  if (gt > 0) { vec3 t = c; float gl = 1.0 + 0.25 * n2 + 0.2 * n3;
+    if (gt == 1) t = dune; else if (gt == 2) { vec2 q = p / 2.2; vec2 id = floor(q); vec2 f = abs(fract(q) - 0.5); t = vec3(0.46, 0.40, 0.31) * (0.86 + 0.2 * hash12(id)); t = mix(t, t * 0.62, smoothstep(0.45, 0.48, max(f.x, f.y)) * exp(-px * 6.0)); t *= gl; } else if (gt == 3) t = vec3(0.105, 0.185, 0.04) * gl * (1.0 + 0.08 * sign(sin(p.x * 0.7))); else if (gt == 4) t = vec3(0.045, 0.085, 0.022) * gl; else if (gt == 5) { t = vec3(0.80, 0.84, 0.90); } else if (gt == 6) t = vec3(0.30, 0.205, 0.125) * gl; else if (gt == 7) { float w = smoothstep(0.02, 0.10, slope); t = mix(mix(vec3(0.17, 0.30, 0.05), vec3(0.28, 0.36, 0.07), hash12(floor(p / 18.0))), vec3(0.09, 0.12, 0.035), w) * gl; rough = 0.6; }
+    else if (gt == 8) { vec2 f = abs(fract(p / 6.0) - 0.5); t = vec3(0.30, 0.295, 0.28) * gl * (1.0 - 0.2 * smoothstep(0.48, 0.49, max(f.x, f.y)) * exp(-px * 4.0)); } else if (gt == 9) { t = vec3(0.115, 0.16, 0.045) * gl; float pop = smoothstep(0.36, 0.66, gnoise(p / 1.1) * 0.5 + 0.5 + n1 * 0.45); t = mix(t, vec3(0.52, 0.022, 0.012), pop * 0.82); } else if (gt == 10) { t = vec3(0.105, 0.078, 0.055) * gl; rough = 0.55 + 0.4 * n2; } else if (gt == 11) { vec4 q = cell(p * 2.2); t = vec3(0.23, 0.20, 0.17) * (0.8 + 0.4 * q.z) * mix(1.0, smoothstep(0.0, 0.18, q.y - q.x), exp(-px * 9.0)) * gl; } else if (gt == 12) t = mix(vec3(0.44, 0.31, 0.12), vec3(0.30, 0.22, 0.09), sat(n2 + 0.5)) * gl; else if (gt == 13) { t = vec3(0.13, 0.20, 0.05) * gl; t = mix(t, vec3(0.72, 0.42, 0.46), smoothstep(0.1, 0.5, n2 + n1) * 0.7); }
+    c = mix(c, t, gk * (gt == 5 ? 1.0 : 1.0 - 0.7 * rk)); }
+  // --- roads and squares, painted from above
+  vec4 P = textureLod(uPaint, uv, 0.0); float rd = P.r * lived; if (rd > 0.02) { float k = P.g * 4.0; vec3 t = vec3(0.34, 0.245, 0.15); if (k > 0.5) { vec4 q = cell(p / 1.3); t = mix(vec3(0.36, 0.32, 0.26), vec3(0.44, 0.39, 0.32), q.z) * mix(1.0, smoothstep(0.0, 0.14, q.y - q.x), exp(-px * 8.0)); } if (k > 1.5) { vec4 q = cell(p * 2.4); t = vec3(0.20, 0.175, 0.15) * (0.75 + 0.5 * q.z); } if (k > 2.5) { t = vec3(0.060, 0.061, 0.066); rough = 0.75; } if (k > 3.5) { t = vec3(0.62, 0.60, 0.56); } t *= 1.0 + 0.2 * n2 + 0.15 * n3; c = mix(c, t, smoothstep(0.25, 0.6, rd)); if (k > 2.5 && k < 3.5) c = mix(c, vec3(0.62, 0.58, 0.46), smoothstep(0.5, 0.9, P.b) * smoothstep(0.5, 0.8, rd) * exp(-px * 1.2)); }
+  float plaza = P.a * lived; 
+  // snow lies over everything in the ice
+  c = mix(c, vec3(0.80, 0.85, 0.92), snow); rough = mix(rough, 0.62, snow);
+  // wet banks
+  float wl = u > 0.72 && M.a > 0.02 ? 0.0 : riverLevel(clamp(u, 0.0, 1.0)); float wet = smoothstep(1.5, 0.15, h - wl) * step(0.0, u); wet = max(wet, M.a * smoothstep(1.4, 0.1, h)); vec3 bank = mix(vec3(0.33, 0.26, 0.17), vec3(0.55, 0.46, 0.31), smoothstep(0.3, 0.6, max(sandA, M.a))); c = mix(c, bank * (1.0 + 0.2 * n2), wet * 0.85); c *= 1.0 - 0.45 * smoothstep(0.7, 0.0, h - wl) * step(0.0, u); 
+  Surf s = surf(c, n); s.rough = rough; s.ao = L.z; s.trans = 0.0;
+  if (snow > 0.5) s.spec = 0.06;
+  // the edge of time: a line of firelight crossing the land
+  float fr = (uNow - u) ; float line = exp(-pow(fr / 0.0011, 2.0)) + 0.16 * exp(-max(fr, 0.0) / 0.0045) * step(0.0, fr); float sp = smoothstep(0.50, 0.95, hash12(floor(p * 1.4) + floor(uTime * 7.0) * 13.0)); s.emit = vec3(1.0, 0.36, 0.07) * line * (0.22 + 1.6 * sp * exp(-px * 1.2) + 0.5 * sat(n2 + 0.3)) * uFrontAmt * step(0.0, u) * step(uNow, 0.9995) * step(0.0005, uNow);
+  emitG(vW, s, h);
+}`;
+
+export class Terrain {
+  constructor() {
+    const LODS = [{ n: 134, d: 0 }, { n: 67, d: 330 }, { n: 34, d: 900 }, { n: 12, d: 3400 }]; this.lods = LODS; const C = 32, S = FIELD_EXTENT / C; this.size = S; this.group = new THREE.Group(); this.chunks = [];
+    for (let j = 0; j < C; j++) for (let i = 0; i < C; i++) { const x = (i + 0.5) * S - FIELD_EXTENT / 2, z = (j + 0.5) * S - FIELD_EXTENT / 2; if (Math.hypot(x, z) - S * 0.75 < DISC_R * 1.06) this.chunks.push([x, z]); }
+    this.material = raw(VS, NOISE + SPIRAL_GLSL + CHAPTER_GLSL + LAND_GLSL + PALETTE_GLSL + LIT + GOUT + 'in vec3 vW;' + GROUND_FS, { ...litUniforms(), ...share('uField', 'uMask', 'uLandN', 'uPaint', 'uRim', 'uPass', 'uFrontAmt') }, { side: THREE.DoubleSide });
+    this.meshes = LODS.map(({ n }) => {
+      const pos = [], idx = [], m = n + 2; for (let j = 0; j <= m; j++) for (let i = 0; i <= m; i++) { const a = Math.min(Math.max(i - 1, 0), n) / n - 0.5, b = Math.min(Math.max(j - 1, 0), n) / n - 0.5, sk = i === 0 || j === 0 || i === m || j === m ? 1 : 0; pos.push(a, sk, b); if (i < m && j < m) { const k = j * (m + 1) + i; idx.push(k, k + m + 1, k + 1, k + 1, k + m + 1, k + m + 2); } }
+      const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); const inst = new THREE.InstancedBufferAttribute(new Float32Array(this.chunks.length * 4), 4); inst.setUsage(THREE.DynamicDrawUsage); g.setAttribute('chunk', inst); g.instanceCount = 0; const me = new THREE.Mesh(g, this.material); me.frustumCulled = false; this.group.add(me); return me;
+    });
+    this.frustum = new THREE.Frustum(); this.box = new THREE.Box3();
+  }
+  // Pick chunks and detail for whichever camera is about to draw.
+  select(cam, eye, pass) {
+    this.frustum.setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); const count = this.meshes.map(() => 0), S = this.size;
+    for (const [x, z] of this.chunks) {
+      this.box.min.set(x - S / 2, -40, z - S / 2); this.box.max.set(x + S / 2, 460, z + S / 2); if (!this.frustum.intersectsBox(this.box)) continue; const d = this.box.distanceToPoint(eye); let l = 0; while (l < this.lods.length - 1 && d > this.lods[l + 1].d) l++; if (pass === 'shadow') l = Math.min(l + 1, this.lods.length - 1);
+      const a = this.meshes[l].geometry.attributes.chunk; a.setXYZW(count[l]++, x, z, S, 14);
+    }
+    this.meshes.forEach((m, i) => { m.geometry.instanceCount = count[i]; m.visible = count[i] > 0; m.geometry.attributes.chunk.needsUpdate = true; });
+  }
+}
