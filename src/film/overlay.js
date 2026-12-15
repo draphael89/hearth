@@ -1,0 +1,27 @@
+// The words on the picture, drawn the same way on screen and in the rendered film.
+import { SCRIPT } from './script.js';
+import { SITES } from '../world/sites.js';
+import { yearAt, yearLabel } from '../world/time.js';
+import { clamp, smooth } from '../core/math.js';
+
+const env = (t, a, b, i = 0.9, o = 0.9) => smooth(a, a + i, t) * smooth(b, b - o, t);
+const spaced = (c, text, x, y, gap) => { let w = 0; for (const ch of text) w += c.measureText(ch).width + gap; w -= gap; let p = x - w / 2; for (const ch of text) { c.fillText(ch, p + c.measureText(ch).width / 2, y); p += c.measureText(ch).width + gap; } return w; };
+export function drawWords(c, t, W, H, o = {}) {
+  const s = H / 1080; c.save(); c.textAlign = 'center'; c.textBaseline = 'alphabetic';
+  for (const [a, b, text, kind] of SCRIPT) { if (t < a || t > b) continue; if (kind === 'title') { title(c, t - a, b - a, W, H, s); continue; } const k = env(t, a, b); c.globalAlpha = k; c.font = `500 ${Math.round((W < H ? 40 : 46) * s)}px "EB Garamond", Garamond, Georgia, serif`; c.shadowColor = 'rgba(0,0,0,0.75)'; c.shadowBlur = 22 * s; c.fillStyle = '#fff6e8'; const lines = wrap(c, text, W * 0.86); lines.forEach((l, i) => { for (let q = 0; q < 2; q++) c.fillText(l, W / 2, H * 0.865 + (i - (lines.length - 1)) * 56 * s + (1 - smooth(a, a + 1.4, t)) * 7 * s); }); }
+  c.restore();
+}
+const wrap = (c, text, max) => { const out = []; let cur = ''; for (const w of text.split(' ')) { const n = cur ? cur + ' ' + w : w; if (c.measureText(n).width > max && cur) { out.push(cur); cur = w; } else cur = n; } out.push(cur); return out; };
+// HEART, then EARTH, then both: HEARTH. The letters never move; they are only lit.
+function title(c, t, len, W, H, s) {
+  c.font = `500 ${Math.round(190 * s)}px "Cormorant Garamond", "EB Garamond", Garamond, Georgia, serif`; const word = 'HEARTH', gap = 34 * s; const ws = [...word].map((ch) => c.measureText(ch).width); const total = ws.reduce((a, b) => a + b, 0) + gap * 5; let x = W / 2 - total / 2; const y = H * 0.54, out = smooth(len, len - 1.3, t);
+  // which letters glow: 0-4 HEART (t<3), 1-5 EARTH, then all
+  const heart = smooth(0.2, 1.3, t) * smooth(3.3, 2.5, t), earth = smooth(2.7, 3.5, t) * smooth(5.6, 4.9, t), all = smooth(5.1, 6.1, t); c.textAlign = 'left';
+  [...word].forEach((ch, i) => { const k = clamp(Math.max(i < 5 ? heart : 0, i > 0 ? earth : 0, all)); c.globalAlpha = out * k; c.shadowColor = `rgba(255,${120 + 40 * k},50,0.9)`; c.shadowBlur = 60 * s; c.fillStyle = '#ffe9c9'; c.fillText(ch, x, y); c.shadowBlur = 16 * s; c.fillText(ch, x, y); x += ws[i] + gap; }); c.shadowBlur = 0;
+}
+// small print: the year, and the place being made
+export function drawPlace(c, v, W, H) {
+  const t = v.t; if (t < 51 || t > 291) return; const s = H / 1080, k = env(t, 51, 291, 2, 2); let best = null; for (const p of SITES) { if (!p.r && !p.bridge) continue; const g = (v.now - (p.u - 0.004)) / 0.011; if (g < 0.15) continue; const dx = p.x - v.pos[0], dz = p.z - v.pos[2], d = Math.hypot(dx, dz); const lx = v.look[0] - v.pos[0], lz = v.look[2] - v.pos[2], L = Math.hypot(lx, lz) || 1; const cos = (dx * lx + dz * lz) / (d * L); if (cos < 0.80 || d > 620) continue; const score = cos * 2.2 - d / 520; if (!best || score > best.score) best = { p, score }; }
+  if (best && best.p !== drawPlace.now) { drawPlace.now = best.p; drawPlace.since = t; } if (t < (drawPlace.since ?? 0)) drawPlace.since = t - 2; const p = drawPlace.now; c.save(); c.textAlign = 'left'; c.shadowColor = 'rgba(0,0,0,0.7)'; c.shadowBlur = 14 * s; const x = 64 * s, y = H - 62 * s;
+  c.globalAlpha = 0.92 * k; c.fillStyle = '#fff6e8'; c.font = `500 ${Math.round(27 * s)}px "EB Garamond", Garamond, Georgia, serif`; c.fillText(yearLabel(Math.round(yearAt(v.now))), x, y); if (p) { c.globalAlpha *= smooth(0, 0.6, t - drawPlace.since); c.font = `italic 400 ${Math.round(27 * s)}px "EB Garamond", Garamond, Georgia, serif`; c.fillText(p.name, x, y - 36 * s); } c.restore();
+}
